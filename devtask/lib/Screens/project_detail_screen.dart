@@ -4,10 +4,10 @@ import '../theme/app_theme.dart';
 import '../models/models.dart';
 import '../providers/devtask_provider.dart';
 import '../utils/labels.dart';
+import '../widgets/delete_project_dialog.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/progress_bar.dart';
 import '../widgets/task_tile.dart';
-import '../widgets/delete_project_dialog.dart';
 import 'project_form_screen.dart';
 import 'task_form_screen.dart';
 
@@ -77,7 +77,23 @@ class ProjectDetailScreen extends StatelessWidget {
 
     if (project == null) {
       return Scaffold(
-        appBar: AppBar(),
+        appBar: AppBar(
+          backgroundColor: AppColors.lightBackground,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          automaticallyImplyLeading: false,
+          leading: Padding(
+            padding: const EdgeInsets.only(left: AppSpacing.md),
+            child: Center(
+              child: _CircleIconButton(
+                icon: Icons.arrow_back_ios_new,
+                color: AppColors.darkSurface,
+                tooltip: 'Retour',
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+            ),
+          ),
+        ),
         body: Padding(
           padding: AppSpacing.screenPadding,
           child: EmptyStateWidget(
@@ -97,57 +113,105 @@ class ProjectDetailScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(project.name),
+        backgroundColor: AppColors.lightBackground,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: true,
+        automaticallyImplyLeading: false,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: AppSpacing.md),
+          child: Center(
+            child: _CircleIconButton(
+              icon: Icons.arrow_back_ios_new,
+              color: AppColors.darkSurface,
+              tooltip: 'Retour',
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+          ),
+        ),
+        title: Text(
+          project.name,
+          style: const TextStyle(
+            color: AppColors.darkSurface,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         actions: [
-          IconButton(
-            tooltip: 'Modifier le projet',
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => ProjectFormScreen(project: project),
-                ),
-              );
-            },
+          Center(
+            child: _CircleIconButton(
+              icon: Icons.edit_outlined,
+              color: AppColors.darkSurface,
+              tooltip: 'Modifier le projet',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ProjectFormScreen(project: project),
+                  ),
+                );
+              },
+            ),
           ),
-          IconButton(
-            tooltip: 'Supprimer le projet',
-            icon: const Icon(Icons.delete_outline),
-            onPressed: () => _confirmDeleteProject(context, project),
+          const SizedBox(width: AppSpacing.sm),
+          Center(
+            child: _CircleIconButton(
+              icon: Icons.delete_outline,
+              color: AppColors.dangerRed,
+              tooltip: 'Supprimer le projet',
+              onPressed: () => _confirmDeleteProject(context, project),
+            ),
           ),
+          const SizedBox(width: AppSpacing.md),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppColors.primaryPurple,
         foregroundColor: Colors.white,
-        tooltip: 'Ajouter une tâche',
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
         onPressed: () => _openTaskForm(context, project.id),
-        child: const Icon(Icons.add),
+        icon: const Icon(Icons.add),
+        label: const Text('Tâche'),
       ),
       body: ListView(
         padding: AppSpacing.screenPadding,
         children: [
-          _ProjectHeaderCard(project: project),
-          const SizedBox(height: AppSpacing.md),
-          Container(
-            padding: AppSpacing.cardPadding,
-            decoration: BoxDecoration(
-              color: AppColors.cardWhite,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-            ),
-            child: ProgressBar(
-              progress: progress,
-              doneCount: doneCount,
-              totalCount: tasks.length,
-            ),
+          _ProjectHeaderCard(
+            project: project,
+            progress: progress,
+            doneCount: doneCount,
+            totalCount: tasks.length,
           ),
           const SizedBox(height: AppSpacing.lg),
-          Text(
-            'Tâches (${tasks.length})',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.darkSurface,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Tâches',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.darkSurface,
+                    ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.xs,
                 ),
+                decoration: BoxDecoration(
+                  color: AppColors.cardWhite,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: Text(
+                  '${tasks.length}',
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: AppSpacing.md),
           if (tasks.isEmpty)
@@ -184,17 +248,64 @@ class ProjectDetailScreen extends StatelessWidget {
   }
 }
 
-class _ProjectHeaderCard extends StatelessWidget {
-  final Project project;
+class _CircleIconButton extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String tooltip;
+  final VoidCallback onPressed;
 
-  const _ProjectHeaderCard({required this.project});
+  const _CircleIconButton({
+    required this.icon,
+    required this.color,
+    required this.tooltip,
+    required this.onPressed,
+  });
 
   @override
   Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: AppColors.cardWhite,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onPressed,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.sm),
+            child: Icon(
+              icon,
+              size: 18,
+              color: color,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProjectHeaderCard extends StatelessWidget {
+  final Project project;
+  final double progress;
+  final int doneCount;
+  final int totalCount;
+
+  const _ProjectHeaderCard({
+    required this.project,
+    required this.progress,
+    required this.doneCount,
+    required this.totalCount,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final secondaryOnDark = Colors.white.withValues(alpha: 0.7);
+
     return Container(
       padding: AppSpacing.cardPadding,
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: AppColors.darkSurface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Column(
@@ -206,13 +317,13 @@ class _ProjectHeaderCard extends StatelessWidget {
               vertical: AppSpacing.xs,
             ),
             decoration: BoxDecoration(
-              color: AppColors.primaryPurple.withValues(alpha: 0.12),
+              color: AppColors.primaryPurple.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
             child: Text(
               project.tag,
               style: const TextStyle(
-                color: AppColors.primaryPurple,
+                color: Colors.white,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
@@ -221,32 +332,47 @@ class _ProjectHeaderCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Text(
             project.name,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.darkSurface,
-                ),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           if (project.description.trim().isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(
               project.description,
-              style: const TextStyle(color: AppColors.textMuted),
+              style: TextStyle(color: secondaryOnDark),
             ),
           ],
           const SizedBox(height: AppSpacing.md),
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.calendar_today_outlined,
                 size: AppSpacing.lg,
-                color: AppColors.textMuted,
+                color: secondaryOnDark,
               ),
               const SizedBox(width: AppSpacing.xs),
               Text(
                 formatDate(project.dueDate),
-                style: const TextStyle(color: AppColors.textMuted),
+                style: TextStyle(color: secondaryOnDark),
               ),
             ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Container(
+            padding: AppSpacing.cardPadding,
+            decoration: BoxDecoration(
+              color: AppColors.charcoalAccent,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            child: ProgressBar(
+              progress: progress,
+              doneCount: doneCount,
+              totalCount: totalCount,
+              onDark: true,
+            ),
           ),
         ],
       ),
