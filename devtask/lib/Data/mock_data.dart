@@ -1,4 +1,7 @@
-import '../models/models.dart';
+import 'package:devtask/Models/member.dart';
+import 'package:devtask/Models/project.dart';
+import 'package:devtask/Models/task.dart';
+
 
 class MockData {
   static final List<Member> members = [
