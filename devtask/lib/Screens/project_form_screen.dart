@@ -1,12 +1,10 @@
 
 
 
-import 'dart:js_interop';
-import 'dart:math';
-import 'dart:nativewrappers/_internal/vm/lib/ffi_allocation_patch.dart';
-import 'dart:ui_web';
+
 
 import 'package:devtask/Models/project.dart';
+import 'package:devtask/Widgets/stat_card.dart';
 import 'package:devtask/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -331,8 +329,273 @@ class _ProjectFormScreenState extends State<ProjectFormScreen>{
                   )
                   ),
                   const SizedBox(height: AppSpacing.md,),
+                  SectionCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          "Description",
+                          style: TextStyle(
+                            color: AppColors.darkSurface,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs,),
+                        TextFormField(
+                          controller: _descriptionController,
+                          maxLines: 3,
+                          textInputAction: TextInputAction.newline,
+                          style: const TextStyle(
+                            color: AppColors.darkSurface,
+                            fontSize: 14
+                          ),
+                          decoration: InputDecoration(
+                            hintText: "Objective du sprint",
+                            hintStyle: const TextStyle(
+                              color: AppColors.textMuted,
+                              fontSize: 14
+                            ),
+                            filled: true ,
+                            fillColor: AppColors.lightBackground,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.lg,
+                              vertical: AppSpacing.md
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                              borderSide: BorderSide(
+                                color: AppColors.textMuted.withValues(alpha: 0.25)
+                              )
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                              borderSide: const BorderSide(
+                                color: AppColors.primaryPurple,
+                                width: 2
+                              )
+                            )
+                          ),
+                        )
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md,),
+                  SectionCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        RichText(
+                          text: const TextSpan(
+                            text: "Date d'echeance",
+                            style: TextStyle(
+                              color: AppColors.darkSurface ,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500
+                            ),
+                            children: [
+                              TextSpan(
+                                text: "*",
+                                style: TextStyle(
+                                  color: AppColors.dangerRed,
+                                  fontWeight: FontWeight.w700
+                                )
+                              )
+                            ]
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs,),
+                        InkWell(
+                          onTap: _pickDueDate,
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.lg,
+                              vertical: AppSpacing.md
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.lightBackground,
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                              border: Border.all(
+                                color: AppColors.textMuted.withValues(alpha: 0.25),
+                              )
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.calendar_today,
+                                      color: AppColors.primaryPurple,
+                                    ),
+                                    const SizedBox(width: AppSpacing.md,),
+                                    Text(
+                                      _formatDateFr(_selectedDate),
+                                      style: const TextStyle(
+                                        color: AppColors.darkSurface,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w500
+                                      ),
+                                    )
+                                  ],
+                                ),
+                                const Icon(
+                                  Icons.expand_more,
+                                  size: 20,
+                                  color: AppColors.textMuted,
+                                )
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs,),
+                        const Text(
+                          "selector ",
+                          style: TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 12
+                          ),
+                        )
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md,),
+                  SectionCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          "CAtegorie",
+                          style: TextStyle(
+                            color: AppColors.darkSurface,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.sm,),
+                        Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.sm,
+                          children:_availableTags.map((tag){
+                            final isSelected=_selectedTag==tag;
+                            return InkWell(
+                              onTap: (){
+                                setState(() {
+                                  _selectedTag=tag;
+                                });
+                              },
+                              borderRadius: BorderRadius.circular(AppRadius.sm),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.md,
+                                  vertical: AppSpacing.sm,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                  ?AppColors.primaryPurple
+                                  :AppColors.lightBackground,
+                                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                                  border: isSelected
+                                  ?null
+                                  :Border.all(
+                                    color: AppColors.textMuted
+                                    .withValues(alpha: 0.25),
+                                  )
+                                ),
+                                child: Text(
+                                  tag,
+                                  style: TextStyle(
+                                    color: isSelected
+                                    ?Colors.white
+                                    :AppColors.textMuted,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                        const SizedBox(height: AppSpacing.lg,),
+                        const Text(
+                          "status intial",
+                          style: TextStyle(
+                            color: AppColors.darkSurface,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.sm,),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: StatusOptionChip(
+                                label:"en cours",
+                                icon:Icons.bolt,
+                                isSelected:_selectedStatus==ProjectStatus.active,
+                                activeBgColor:AppColors.warningAmber.withValues(alpha: 0.15),
+                                activeBorderColor:AppColors.warningAmber.withValues(alpha: 0.45),
+                                activeIconColor:AppColors.warningAmber,
+                                onTap:(){
+                                  setState(() {
+                                    _selectedStatus=ProjectStatus.active;
+                                  });
+                                }
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.sm,),
+                            Expanded(
+                              child: StatusOptionChip(
+                                label:"termine",
+                                icon:Icons.check_circle,
+                                isSelected:_selectedStatus==ProjectStatus.completed,
+                                activeBgColor:AppColors.successGreen.withValues(alpha: 0.15),
+                                activeBorderColor:AppColors.successGreen.withValues(alpha: 0.45),
+                                activeIconColor:AppColors.successGreen,
+
+                                onTap:(){
+                                  setState(() {
+                                    _selectedStatus=ProjectStatus.completed;
+                                  });
+                                }
+                              ),
+                            )
+                          ],
+                        )
+                      ],
+                    ),
+                  )
 
               ],
+            ),
+          ),
+        ),
+        bottomNavigationBar: Container(
+          color: AppColors.lightBackground,
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: SafeArea(
+            top: false,
+            child: SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton(
+                onPressed: _submitForm,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryPurple,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  )
+                ),
+                child: Text(
+                  isEditing?"Enregistrer les omdifications ":"cree le projet",
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600
+                  ),
+                ),
+              ),
             ),
           ),
         ),
