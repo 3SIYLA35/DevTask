@@ -1,6 +1,7 @@
+import 'package:devtask/Models/member.dart';
+import 'package:devtask/Models/project.dart';
 import 'package:flutter/material.dart';
 
-import '../models/models.dart';
 import '../theme/app_theme.dart';
 import '../utils/labels.dart';
 

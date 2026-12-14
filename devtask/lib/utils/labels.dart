@@ -1,6 +1,7 @@
+import 'package:devtask/Models/project.dart';
+import 'package:devtask/Models/task.dart';
 import 'package:flutter/material.dart';
 
-import '../models/models.dart';
 import '../theme/app_theme.dart';
 
 extension TaskStatusX on TaskStatus {

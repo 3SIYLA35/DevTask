@@ -1,7 +1,9 @@
+import 'package:devtask/Models/member.dart';
+import 'package:devtask/Models/project.dart';
+import 'package:devtask/Models/task.dart';
 import 'package:flutter/foundation.dart';
 
-import '../data/mock_data.dart';
-import '../models/models.dart';
+import '../Data/mock_data.dart';
 
 enum ProjectFilter { all, active, completed }
 

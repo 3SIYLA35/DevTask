@@ -1,11 +1,12 @@
+import 'package:devtask/Models/project.dart';
+import 'package:devtask/Models/task.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../models/models.dart';
-import '../providers/devtask_provider.dart';
+import '../Providers/devtask_provider.dart';
 import '../theme/app_theme.dart';
-import '../widgets/empty_state.dart';
-import '../widgets/project_card.dart';
+import '../Widgets/empty_state.dart';
+import '../Widgets/project_card.dart';
 import 'project_detail_screen.dart';
 import 'project_form_screen.dart';
 

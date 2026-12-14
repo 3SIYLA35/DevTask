@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'providers/devtask_provider.dart';
-import 'screens/dashboard_screen.dart';
-import 'screens/project_list_screen.dart';
+import 'Providers/devtask_provider.dart';
+import 'Screens/dashboard_screen.dart';
+import 'Screens/project_list_screen.dart';
 import 'theme/app_theme.dart';
 
 void main() {
