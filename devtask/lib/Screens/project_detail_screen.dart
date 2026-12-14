@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
-import '../models/models.dart';
-import '../providers/devtask_provider.dart';
+import '../Models/project.dart';
+import '../Models/task.dart';
+import '../Providers/devtask_provider.dart';
 import '../utils/labels.dart';
 import '../widgets/delete_project_dialog.dart';
 import '../widgets/empty_state.dart';

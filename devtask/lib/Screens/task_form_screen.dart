@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
-import '../models/models.dart';
-import '../providers/devtask_provider.dart';
+import '../Models/task.dart';
+import '../Models/member.dart';
+import '../Models/project.dart';
+import '../Providers/devtask_provider.dart';
 import '../utils/labels.dart';
 
 class TaskFormScreen extends StatefulWidget {
