@@ -56,7 +56,7 @@ class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
   static const _pages = <Widget>[
-    DashboardScreen(),
+    // DashboardScreen(),
     ProjectListScreen(),
     Center(child: Text('Tâches restantes')),
     Center(child: Text('Membres')),

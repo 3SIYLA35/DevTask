@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../Models/member.dart';
 import '../Models/task.dart';
-import '../Models/project.dart';
 import '../utils/labels.dart';
 
 class TaskTile extends StatelessWidget {
