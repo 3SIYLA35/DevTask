@@ -1,0 +1,382 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../theme/app_theme.dart';
+import '../Models/project.dart';
+import '../Models/task.dart';
+import '../Providers/devtask_provider.dart';
+import '../utils/labels.dart';
+import '../widgets/delete_project_dialog.dart';
+import '../widgets/empty_state.dart';
+import '../widgets/progress_bar.dart';
+import '../widgets/task_tile.dart';
+import 'project_form_screen.dart';
+import 'task_form_screen.dart';
+
+class ProjectDetailScreen extends StatelessWidget {
+  final String projectId;
+
+  const ProjectDetailScreen({
+    super.key,
+    required this.projectId,
+  });
+
+  void _openTaskForm(BuildContext context, String id, {Task? task}) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TaskFormScreen(projectId: id, task: task),
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteProject(
+    BuildContext context,
+    Project project,
+  ) async {
+    final confirmed = await showDeleteProjectDialog(context, project);
+    if (confirmed && context.mounted) {
+      context.read<DevTaskProvider>().deleteProjectCascade(project.id);
+      Navigator.of(context).pop();
+    }
+  }
+
+  Future<void> _confirmDeleteTask(BuildContext context, Task task) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Supprimer la tâche'),
+          content: Text('Voulez-vous vraiment supprimer « ${task.title} » ?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Annuler'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.dangerRed,
+              ),
+              child: const Text('Supprimer'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed == true && context.mounted) {
+      context.read<DevTaskProvider>().deleteTask(task.id);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tâche supprimée')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<DevTaskProvider>();
+    final project = provider.getProjectById(projectId);
+
+    if (project == null) {
+      return Scaffold(
+        appBar: AppBar(
+          backgroundColor: AppColors.lightBackground,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          automaticallyImplyLeading: false,
+          leading: Padding(
+            padding: const EdgeInsets.only(left: AppSpacing.md),
+            child: Center(
+              child: _CircleIconButton(
+                icon: Icons.arrow_back_ios_new,
+                color: AppColors.darkSurface,
+                tooltip: 'Retour',
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+            ),
+          ),
+        ),
+        body: Padding(
+          padding: AppSpacing.screenPadding,
+          child: EmptyStateWidget(
+            icon: Icons.folder_off_outlined,
+            title: 'Projet introuvable',
+            message: 'Ce projet n\'existe pas ou a été supprimé.',
+            actionLabel: 'Retour',
+            onAction: () => Navigator.of(context).maybePop(),
+          ),
+        ),
+      );
+    }
+
+    final tasks = provider.tasksForProject(projectId);
+    final progress = provider.projectProgress(projectId);
+    final doneCount = tasks.where((t) => t.status == TaskStatus.done).length;
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: AppColors.lightBackground,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: true,
+        automaticallyImplyLeading: false,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: AppSpacing.md),
+          child: Center(
+            child: _CircleIconButton(
+              icon: Icons.arrow_back_ios_new,
+              color: AppColors.darkSurface,
+              tooltip: 'Retour',
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+          ),
+        ),
+        title: Text(
+          project.name,
+          style: const TextStyle(
+            color: AppColors.darkSurface,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        actions: [
+          Center(
+            child: _CircleIconButton(
+              icon: Icons.edit_outlined,
+              color: AppColors.darkSurface,
+              tooltip: 'Modifier le projet',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ProjectFormScreen(project: project),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Center(
+            child: _CircleIconButton(
+              icon: Icons.delete_outline,
+              color: AppColors.dangerRed,
+              tooltip: 'Supprimer le projet',
+              onPressed: () => _confirmDeleteProject(context, project),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: AppColors.primaryPurple,
+        foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+        onPressed: () => _openTaskForm(context, project.id),
+        icon: const Icon(Icons.add),
+        label: const Text('Tâche'),
+      ),
+      body: ListView(
+        padding: AppSpacing.screenPadding,
+        children: [
+          _ProjectHeaderCard(
+            project: project,
+            progress: progress,
+            doneCount: doneCount,
+            totalCount: tasks.length,
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Tâches',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.darkSurface,
+                    ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.xs,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.cardWhite,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: Text(
+                  '${tasks.length}',
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          if (tasks.isEmpty)
+            EmptyStateWidget(
+              icon: Icons.checklist,
+              title: 'Aucune tâche',
+              message:
+                  'Ajoutez une première tâche pour suivre l\'avancement de ce projet.',
+              actionLabel: 'Ajouter une tâche',
+              onAction: () => _openTaskForm(context, project.id),
+            )
+          else
+            ListView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: tasks.length,
+              itemBuilder: (context, index) {
+                final task = tasks[index];
+                final assignee = provider.getMemberById(task.assigneeId);
+                return TaskTile(
+                  task: task,
+                  assignee: assignee,
+                  onTap: () => _openTaskForm(context, project.id, task: task),
+                  onStatusTap: () =>
+                      context.read<DevTaskProvider>().cycleTaskStatus(task.id),
+                  onDelete: () => _confirmDeleteTask(context, task),
+                );
+              },
+            ),
+          const SizedBox(height: AppSpacing.xl * 3),
+        ],
+      ),
+    );
+  }
+}
+
+class _CircleIconButton extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  const _CircleIconButton({
+    required this.icon,
+    required this.color,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: AppColors.cardWhite,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onPressed,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.sm),
+            child: Icon(
+              icon,
+              size: 18,
+              color: color,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProjectHeaderCard extends StatelessWidget {
+  final Project project;
+  final double progress;
+  final int doneCount;
+  final int totalCount;
+
+  const _ProjectHeaderCard({
+    required this.project,
+    required this.progress,
+    required this.doneCount,
+    required this.totalCount,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final secondaryOnDark = Colors.white.withValues(alpha: 0.7);
+
+    return Container(
+      padding: AppSpacing.cardPadding,
+      decoration: BoxDecoration(
+        color: AppColors.darkSurface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.xs,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.primaryPurple.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+            ),
+            child: Text(
+              project.tag,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            project.name,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          if (project.description.trim().isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              project.description,
+              style: TextStyle(color: secondaryOnDark),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              Icon(
+                Icons.calendar_today_outlined,
+                size: AppSpacing.lg,
+                color: secondaryOnDark,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                formatDate(project.dueDate),
+                style: TextStyle(color: secondaryOnDark),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Container(
+            padding: AppSpacing.cardPadding,
+            decoration: BoxDecoration(
+              color: AppColors.charcoalAccent,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            child: ProgressBar(
+              progress: progress,
+              doneCount: doneCount,
+              totalCount: totalCount,
+              onDark: true,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
