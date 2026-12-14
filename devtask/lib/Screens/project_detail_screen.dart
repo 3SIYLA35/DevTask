@@ -5,10 +5,10 @@ import '../Models/project.dart';
 import '../Models/task.dart';
 import '../Providers/devtask_provider.dart';
 import '../utils/labels.dart';
-import '../widgets/delete_project_dialog.dart';
-import '../widgets/empty_state.dart';
-import '../widgets/progress_bar.dart';
-import '../widgets/task_tile.dart';
+import '../Widgets/delete_project_dialog.dart';
+import '../Widgets/empty_state.dart';
+import '../Widgets/progress_bar.dart';
+import '../Widgets/task_tile.dart';
 import 'project_form_screen.dart';
 import 'task_form_screen.dart';
 
