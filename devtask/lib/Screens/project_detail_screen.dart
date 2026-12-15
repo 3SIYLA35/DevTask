@@ -5,7 +5,7 @@ import '../Models/project.dart';
 import '../Models/task.dart';
 import '../Providers/devtask_provider.dart';
 import '../utils/labels.dart';
-// import '../Widgets/delete_project_dialog.dart';
+import '../Widgets/delete_project_dialog.dart';
 import '../Widgets/empty_state.dart';
 import '../Widgets/progress_bar.dart';
 import '../Widgets/task_tile.dart';
@@ -32,11 +32,11 @@ class ProjectDetailScreen extends StatelessWidget {
     BuildContext context,
     Project project,
   ) async {
-    // final confirmed = await showDeleteProjectDialog(context, project);
-    // if (confirmed && context.mounted) {
-    //   context.read<DevTaskProvider>().deleteProjectCascade(project.id);
-    //   Navigator.of(context).pop();
-    // }
+      final confirmed = await showDeleteProjectDialog(context, project);
+      if (confirmed && context.mounted) {
+        context.read<DevTaskProvider>().deleteProjectCascade(project.id);
+        Navigator.of(context).pop();
+      }
   }
 
   Future<void> _confirmDeleteTask(BuildContext context, Task task) async {
@@ -146,7 +146,10 @@ class ProjectDetailScreen extends StatelessWidget {
               onPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => ProjectFormScreen(project: project),
+                    builder: (_) => ProjectFormScreen(
+                      project: project,
+                      onSave: context.read<DevTaskProvider>().updateProject,
+                    ),
                   ),
                 );
               },
