@@ -1,7 +1,6 @@
 import 'package:devtask/Data/mock_data.dart';
 import 'package:devtask/Models/project.dart';
 import 'package:devtask/Models/task.dart';
-import 'package:devtask/Providers/dashboard_provider.dart';
 import 'package:devtask/Screens/project_detail_screen.dart';
 import 'package:devtask/Screens/project_form_screen.dart';
 import 'package:devtask/Screens/task_form_screen.dart';
@@ -103,8 +102,7 @@ class _HomeShellState extends State<HomeShell> {
   static const _pages = <Widget>[
     DashboardScreen(),
     ProjectListScreen(),
-    Center(child: Text('Tâches restantes')),
-    Center(child: Text('Membres')),
+
   ];
 
   @override
@@ -126,11 +124,6 @@ class _HomeShellState extends State<HomeShell> {
           NavigationDestination(
             icon: Icon(Icons.folder_outlined),
             label: 'Projets',
-          ),
-          NavigationDestination(icon: Icon(Icons.checklist), label: 'Tâches'),
-          NavigationDestination(
-            icon: Icon(Icons.group_outlined),
-            label: 'Membres',
           ),
         ],
       ),
