@@ -109,10 +109,10 @@ Pendant l'exécution : `r` = Hot Reload, `R` = Hot Restart (remet les données d
 
 | Test | Résultat |
 |---|---|
-| Un titre vide est refusé | à revalider après les corrections du groupe |
-| Une tâche appartient à un projet existant | à revalider après les corrections du groupe |
-| La progression se recalcule après modification ou suppression | à revalider après les corrections du groupe |
-| Un projet sans tâche affiche 0 % | à revalider après les corrections du groupe |
+| Un titre vide est refusé | ✅ réussi |
+| Une tâche appartient à un projet existant | ✅ réussi |
+| La progression se recalcule après modification ou suppression | ✅ réussi |
+| Un projet sans tâche affiche 0 % | ✅ réussi |
 | Les statistiques du tableau de bord sont exactes | ✅ réussi |
 | Les filtres renvoient les bonnes tâches | ✅ réussi |
 | L'interface se met à jour après chaque modification | ✅ réussi |
