@@ -1,13 +1,7 @@
-
-
-
-
-
 import 'package:devtask/Models/project.dart';
 import 'package:devtask/Widgets/stat_card.dart';
 import 'package:devtask/theme/app_theme.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../Widgets/project_card.dart';
 
 class ProjectFormScreen extends StatefulWidget{
@@ -62,7 +56,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen>{
     if(!_availableTags.contains(_selectedTag)){
       _selectedTag=_availableTags.first;
     }
-    _selectedStatus=existing?.status??ProjectStatus.active;;
+    _selectedStatus=existing?.status??ProjectStatus.active;
   }
   @override
   void dispose() {

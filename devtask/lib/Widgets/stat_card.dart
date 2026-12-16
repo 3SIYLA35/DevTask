@@ -10,6 +10,7 @@ class StatusOptionChip extends StatelessWidget{
   final Color activeIconColor;
   final VoidCallback onTap;
   const StatusOptionChip({
+    super.key,
     required this.label,
     required this.icon,
     required this.isSelected,

@@ -188,7 +188,7 @@ class _Badge extends StatelessWidget {
 class SectionCard extends StatelessWidget {
   final Widget child;
 
-  const SectionCard({required this.child});
+  const SectionCard({super.key, required this.child});
 
   @override
   Widget build(BuildContext context) {

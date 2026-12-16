@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../Models/task.dart';
 import '../Models/member.dart';
-import '../Models/project.dart';
 import '../Providers/devtask_provider.dart';
 import '../utils/labels.dart';
 

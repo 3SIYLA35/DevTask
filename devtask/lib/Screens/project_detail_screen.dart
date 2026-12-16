@@ -219,13 +219,11 @@ class ProjectDetailScreen extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           if (tasks.isEmpty)
-            EmptyStateWidget(
+            const EmptyStateWidget(
               icon: Icons.checklist,
               title: 'Aucune tâche',
               message:
                   'Ajoutez une première tâche pour suivre l\'avancement de ce projet.',
-              actionLabel: 'Ajouter une tâche',
-              onAction: () => _openTaskForm(context, project.id),
             )
           else
             ListView.builder(

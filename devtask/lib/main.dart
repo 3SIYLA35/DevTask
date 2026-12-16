@@ -1,4 +1,3 @@
-import 'package:devtask/Data/mock_data.dart';
 import 'package:devtask/Models/project.dart';
 import 'package:devtask/Models/task.dart';
 import 'package:devtask/Screens/project_detail_screen.dart';
@@ -11,8 +10,6 @@ import 'package:provider/provider.dart';
 import 'Providers/devtask_provider.dart';
 import 'Screens/dashboard_screen.dart';
 import 'Screens/project_list_screen.dart';
-import 'theme/app_theme.dart';
-
 
 
 class AppRoutes {
