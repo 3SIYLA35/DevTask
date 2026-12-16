@@ -10,6 +10,31 @@ import '../Widgets/project_card.dart';
 import 'project_detail_screen.dart';
 import 'project_form_screen.dart';
 
+// ---------------------------------------------------------------------------
+// Style helpers
+// ---------------------------------------------------------------------------
+List<BoxShadow> _softShadow({bool strong = false}) => [
+      BoxShadow(
+        color: AppColors.primaryPurple.withValues(alpha: strong ? 0.18 : 0.08),
+        blurRadius: strong ? 24 : 16,
+        offset: Offset(0, strong ? 10 : 6),
+      ),
+      BoxShadow(
+        color: Colors.black.withValues(alpha: 0.03),
+        blurRadius: 4,
+        offset: const Offset(0, 2),
+      ),
+    ];
+
+LinearGradient _purpleGradient() => LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Color.lerp(AppColors.primaryPurple, Colors.white, 0.25)!,
+        AppColors.primaryPurple,
+      ],
+    );
+
 class ProjectListScreen extends StatefulWidget {
   const ProjectListScreen({super.key});
 
@@ -42,7 +67,6 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
     });
   }
 
-  /// Création si [project] est null, sinon modification.
   void _openForm([Project? project]) {
     final provider = context.read<DevTaskProvider>();
     Navigator.push(
@@ -67,95 +91,155 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
     );
   }
 
-  OutlineInputBorder _searchBorder([Color? color]) {
-    return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      borderSide: color == null ? BorderSide.none : BorderSide(color: color),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<DevTaskProvider>();
     final projects = provider.filteredProjects(query: _query, filter: _filter);
 
     return Scaffold(
+      backgroundColor: const Color(0xFFF7F8F8),
       appBar: AppBar(
-        title: const Text('Mes Projets'),
-        backgroundColor: AppColors.lightBackground,
+        title: const Text(
+          'Mes Projets',
+          style: TextStyle(
+            color: AppColors.darkSurface,
+            fontWeight: FontWeight.w700,
+            fontSize: 20,
+          ),
+        ),
+        backgroundColor: const Color(0xFFF7F8F8),
+        elevation: 0,
         scrolledUnderElevation: 0,
       ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'fab_projects',
-        tooltip: 'Nouveau projet',
-        backgroundColor: AppColors.primaryPurple,
-        foregroundColor: Colors.white,
-        onPressed: _openForm,
-        child: const Icon(Icons.add),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: _searchController,
-              onChanged: (v) => setState(() => _query = v),
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: 'Rechercher un projet…',
-                hintStyle: const TextStyle(color: AppColors.textMuted),
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _query.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Effacer',
-                        icon: const Icon(Icons.close),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _query = '');
-                        },
-                      ),
-                filled: true,
-                fillColor: AppColors.cardWhite,
-                border: _searchBorder(),
-                enabledBorder: _searchBorder(),
-                focusedBorder: _searchBorder(AppColors.primaryPurple),
-              ),
+      floatingActionButton: Container(
+        decoration: BoxDecoration(
+          gradient: _purpleGradient(),
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primaryPurple.withValues(alpha: 0.35),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
             ),
-            const SizedBox(height: AppSpacing.md),
-            Wrap(
-              spacing: AppSpacing.sm,
-              children: [
-                for (final entry in _filters.entries)
-                  ChoiceChip(
-                    label: Text(entry.value),
-                    selected: _filter == entry.key,
-                    showCheckmark: false,
-                    selectedColor: AppColors.primaryPurple,
-                    backgroundColor: AppColors.cardWhite,
-                    labelStyle: TextStyle(
-                      color: _filter == entry.key
-                          ? Colors.white
-                          : AppColors.darkSurface,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                    ),
-                    onSelected: (_) => setState(() => _filter = entry.key),
-                  ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Expanded(child: _buildList(provider, projects)),
           ],
+        ),
+        child: FloatingActionButton(
+          heroTag: 'fab_projects',
+          tooltip: 'Nouveau projet',
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          highlightElevation: 0,
+          onPressed: _openForm,
+          child: const Icon(Icons.add, size: 28),
+        ),
+      ),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color.lerp(const Color(0xFFF7F8F8), AppColors.primaryPurple, 0.05)!,
+              const Color(0xFFF7F8F8),
+            ],
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Search
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: _softShadow(),
+                ),
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (v) => setState(() => _query = v),
+                  textInputAction: TextInputAction.search,
+                  style: const TextStyle(
+                    color: AppColors.darkSurface,
+                    fontSize: 15,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Rechercher un projet…',
+                    hintStyle: TextStyle(
+                      color: AppColors.textMuted.withValues(alpha: 0.7),
+                    ),
+                    prefixIcon: Icon(
+                      Icons.search,
+                      color: AppColors.primaryPurple.withValues(alpha: 0.8),
+                    ),
+                    suffixIcon: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Effacer',
+                            icon: Icon(
+                              Icons.close,
+                              color: AppColors.textMuted.withValues(alpha: 0.7),
+                            ),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _query = '');
+                            },
+                          ),
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(
+                        color: AppColors.primaryPurple.withValues(alpha: 0.5),
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Filters
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final entry in _filters.entries) ...[
+                      _FilterChip(
+                        label: entry.value,
+                        selected: _filter == entry.key,
+                        onTap: () => setState(() => _filter = entry.key),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              Expanded(child: _buildList(provider, projects)),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildList(DevTaskProvider provider, List<Project> projects) {
-    // Aucun projet du tout
     if (provider.projects.isEmpty) {
       return SingleChildScrollView(
         child: EmptyStateWidget(
@@ -168,7 +252,6 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
       );
     }
 
-    // La recherche ou le filtre ne donne rien
     if (projects.isEmpty) {
       return SingleChildScrollView(
         child: EmptyStateWidget(
@@ -182,8 +265,7 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
     }
 
     return ListView.builder(
-      // Marge basse pour que le bouton + ne cache pas la dernière carte
-      padding: const EdgeInsets.only(bottom: AppSpacing.xl * 4),
+      padding: const EdgeInsets.only(bottom: 100),
       itemCount: projects.length,
       itemBuilder: (context, i) {
         final project = projects[i];
@@ -192,14 +274,61 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
           key: ValueKey(project.id),
           project: project,
           progress: provider.projectProgress(project.id),
-          doneCount:
-              tasks.where((t) => t.status == TaskStatus.done).length,
+          doneCount: tasks.where((t) => t.status == TaskStatus.done).length,
           totalCount: tasks.length,
           members: provider.membersForProject(project.id),
           onTap: () => _openDetail(project.id),
           onEdit: () => _openForm(project),
         );
       },
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Filter Chip
+// ---------------------------------------------------------------------------
+class _FilterChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        decoration: BoxDecoration(
+          gradient: selected ? _purpleGradient() : null,
+          color: selected ? null : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: AppColors.primaryPurple.withValues(alpha: 0.28),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : _softShadow(),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: selected ? Colors.white : AppColors.darkSurface,
+          ),
+        ),
+      ),
     );
   }
 }
