@@ -1,3 +1,4 @@
+
 import 'package:devtask/Models/project.dart';
 import 'package:devtask/Models/task.dart';
 import 'package:flutter/material.dart';
@@ -10,36 +11,41 @@ import '../Widgets/project_card.dart';
 import 'project_detail_screen.dart';
 import 'project_form_screen.dart';
 
-// ---------------------------------------------------------------------------
-// Style helpers
-// ---------------------------------------------------------------------------
 List<BoxShadow> _softShadow({bool strong = false}) => [
-      BoxShadow(
-        color: AppColors.primaryPurple.withValues(alpha: strong ? 0.18 : 0.08),
-        blurRadius: strong ? 24 : 16,
-        offset: Offset(0, strong ? 10 : 6),
-      ),
-      BoxShadow(
-        color: Colors.black.withValues(alpha: 0.03),
-        blurRadius: 4,
-        offset: const Offset(0, 2),
-      ),
-    ];
+  BoxShadow(
+    color: AppColors.primaryPurple.withValues(
+      alpha: strong ? 0.18 : 0.08,
+    ),
+    blurRadius: strong ? 24 : 16,
+    offset: Offset(0, strong ? 10 : 6),
+  ),
+  BoxShadow(
+    color: Colors.black.withValues(alpha: 0.03),
+    blurRadius: 4,
+    offset: const Offset(0, 2),
+  ),
+];
 
 LinearGradient _purpleGradient() => LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [
-        Color.lerp(AppColors.primaryPurple, Colors.white, 0.25)!,
-        AppColors.primaryPurple,
-      ],
-    );
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [
+    Color.lerp(AppColors.primaryPurple, Colors.white, 0.25)!,
+    AppColors.primaryPurple,
+  ],
+);
 
 class ProjectListScreen extends StatefulWidget {
-  const ProjectListScreen({super.key});
+  final ProjectFilter initialFilter;
+
+  const ProjectListScreen({
+    super.key,
+    this.initialFilter = ProjectFilter.all,
+  });
 
   @override
-  State<ProjectListScreen> createState() => _ProjectListScreenState();
+  State<ProjectListScreen> createState() =>
+      _ProjectListScreenState();
 }
 
 class _ProjectListScreenState extends State<ProjectListScreen> {
@@ -50,8 +56,15 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
   };
 
   final _searchController = TextEditingController();
+
   String _query = '';
-  ProjectFilter _filter = ProjectFilter.all;
+  late ProjectFilter _filter;
+
+  @override
+  void initState() {
+    super.initState();
+    _filter = widget.initialFilter;
+  }
 
   @override
   void dispose() {
@@ -61,6 +74,7 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
 
   void _resetSearch() {
     _searchController.clear();
+
     setState(() {
       _query = '';
       _filter = ProjectFilter.all;
@@ -69,6 +83,7 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
 
   void _openForm([Project? project]) {
     final provider = context.read<DevTaskProvider>();
+
     Navigator.push(
       context,
       MaterialPageRoute<void>(
@@ -86,7 +101,8 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
     Navigator.push(
       context,
       MaterialPageRoute<void>(
-        builder: (_) => ProjectDetailScreen(projectId: projectId),
+        builder: (_) =>
+            ProjectDetailScreen(projectId: projectId),
       ),
     );
   }
@@ -94,7 +110,11 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<DevTaskProvider>();
-    final projects = provider.filteredProjects(query: _query, filter: _filter);
+
+    final projects = provider.filteredProjects(
+      query: _query,
+      filter: _filter,
+    );
 
     return Scaffold(
       backgroundColor: const Color(0xFFF7F8F8),
@@ -117,7 +137,9 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
           shape: BoxShape.circle,
           boxShadow: [
             BoxShadow(
-              color: AppColors.primaryPurple.withValues(alpha: 0.35),
+              color: AppColors.primaryPurple.withValues(
+                alpha: 0.35,
+              ),
               blurRadius: 16,
               offset: const Offset(0, 6),
             ),
@@ -140,7 +162,11 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color.lerp(const Color(0xFFF7F8F8), AppColors.primaryPurple, 0.05)!,
+              Color.lerp(
+                const Color(0xFFF7F8F8),
+                AppColors.primaryPurple,
+                0.05,
+              )!,
               const Color(0xFFF7F8F8),
             ],
           ),
@@ -150,7 +176,6 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Search
               Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -159,7 +184,9 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
                 ),
                 child: TextField(
                   controller: _searchController,
-                  onChanged: (v) => setState(() => _query = v),
+                  onChanged: (v) {
+                    setState(() => _query = v);
+                  },
                   textInputAction: TextInputAction.search,
                   style: const TextStyle(
                     color: AppColors.darkSurface,
@@ -168,20 +195,21 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
                   decoration: InputDecoration(
                     hintText: 'Rechercher un projet…',
                     hintStyle: TextStyle(
-                      color: AppColors.textMuted.withValues(alpha: 0.7),
+                      color: AppColors.textMuted.withValues(
+                        alpha: 0.7,
+                      ),
                     ),
                     prefixIcon: Icon(
                       Icons.search,
-                      color: AppColors.primaryPurple.withValues(alpha: 0.8),
+                      color: AppColors.primaryPurple.withValues(
+                        alpha: 0.8,
+                      ),
                     ),
                     suffixIcon: _query.isEmpty
                         ? null
                         : IconButton(
                             tooltip: 'Effacer',
-                            icon: Icon(
-                              Icons.close,
-                              color: AppColors.textMuted.withValues(alpha: 0.7),
-                            ),
+                            icon: const Icon(Icons.close),
                             onPressed: () {
                               _searchController.clear();
                               setState(() => _query = '');
@@ -204,16 +232,18 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
                       borderSide: BorderSide(
-                        color: AppColors.primaryPurple.withValues(alpha: 0.5),
+                        color: AppColors.primaryPurple.withValues(
+                          alpha: 0.5,
+                        ),
                         width: 1.5,
                       ),
                     ),
                   ),
                 ),
               ),
+
               const SizedBox(height: 16),
 
-              // Filters
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
@@ -222,16 +252,21 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
                       _FilterChip(
                         label: entry.value,
                         selected: _filter == entry.key,
-                        onTap: () => setState(() => _filter = entry.key),
+                        onTap: () {
+                          setState(() => _filter = entry.key);
+                        },
                       ),
                       const SizedBox(width: 8),
                     ],
                   ],
                 ),
               ),
+
               const SizedBox(height: 16),
 
-              Expanded(child: _buildList(provider, projects)),
+              Expanded(
+                child: _buildList(provider, projects),
+              ),
             ],
           ),
         ),
@@ -239,7 +274,10 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
     );
   }
 
-  Widget _buildList(DevTaskProvider provider, List<Project> projects) {
+  Widget _buildList(
+    DevTaskProvider provider,
+    List<Project> projects,
+  ) {
     if (provider.projects.isEmpty) {
       return SingleChildScrollView(
         child: EmptyStateWidget(
@@ -270,11 +308,14 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
       itemBuilder: (context, i) {
         final project = projects[i];
         final tasks = provider.tasksForProject(project.id);
+
         return ProjectCard(
           key: ValueKey(project.id),
           project: project,
           progress: provider.projectProgress(project.id),
-          doneCount: tasks.where((t) => t.status == TaskStatus.done).length,
+          doneCount: tasks
+              .where((t) => t.status == TaskStatus.done)
+              .length,
           totalCount: tasks.length,
           members: provider.membersForProject(project.id),
           onTap: () => _openDetail(project.id),
@@ -285,9 +326,6 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Filter Chip
-// ---------------------------------------------------------------------------
 class _FilterChip extends StatelessWidget {
   final String label;
   final bool selected;
@@ -305,7 +343,10 @@ class _FilterChip extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 9,
+        ),
         decoration: BoxDecoration(
           gradient: selected ? _purpleGradient() : null,
           color: selected ? null : Colors.white,
@@ -313,7 +354,9 @@ class _FilterChip extends StatelessWidget {
           boxShadow: selected
               ? [
                   BoxShadow(
-                    color: AppColors.primaryPurple.withValues(alpha: 0.28),
+                    color: AppColors.primaryPurple.withValues(
+                      alpha: 0.28,
+                    ),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -325,7 +368,9 @@ class _FilterChip extends StatelessWidget {
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : AppColors.darkSurface,
+            color: selected
+                ? Colors.white
+                : AppColors.darkSurface,
           ),
         ),
       ),
