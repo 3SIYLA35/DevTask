@@ -1,30 +1,27 @@
 import 'package:devtask/Models/project.dart';
+import 'package:devtask/Providers/devtask_provider.dart';
 import 'package:devtask/Widgets/stat_card.dart';
 import 'package:devtask/theme/app_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart';
+import 'package:provider/provider.dart';
+
 import '../Widgets/project_card.dart';
 
-
-
-
 LinearGradient _purpleGradient() => LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [
-        Color.lerp(AppColors.primaryPurple, Colors.white, 0.25)!,
-        AppColors.primaryPurple,
-      ],
-    );
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [
+    Color.lerp(AppColors.primaryPurple, Colors.white, 0.25)!,
+    AppColors.primaryPurple,
+  ],
+);
 
 class ProjectFormScreen extends StatefulWidget {
   final Project? project;
   final void Function(Project project)? onSave;
 
-  const ProjectFormScreen({
-    super.key,
-    this.project,
-    this.onSave,
-  });
+  const ProjectFormScreen({super.key, this.project, this.onSave});
 
   bool get isEditing => project != null;
 
@@ -37,7 +34,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
     "Mobile",
     "flutter",
     "produit",
-    "qualiter"
+    "qualiter",
   ];
 
   static const List<String> _frenchmonth = [
@@ -68,10 +65,11 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
     super.initState();
     final existing = widget.project;
     _nameController = TextEditingController(text: existing?.name ?? '');
-    _descriptionController =
-        TextEditingController(text: existing?.description ?? '');
+    _descriptionController = TextEditingController(
+      text: existing?.description ?? '',
+    );
     _selectedDate = existing?.dueDate ?? DateTime(2026, 12, 12);
-    _selectedTag = existing?.tag ?? 'mobile';
+    _selectedTag = existing?.tag ?? 'Mobile';
     if (!_availableTags.contains(_selectedTag)) {
       _selectedTag = _availableTags.first;
     }
@@ -134,41 +132,47 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
       status: _selectedStatus,
       tag: _selectedTag,
     );
-    widget.onSave?.call(resultProject);
+    final provider = context.read<DevTaskProvider>();
+    final err = provider.errorMessage;
     final message = widget.isEditing
-        ? "projet modifier avec succes"
-        : "projet cree avec succes";
+        ? 'Projet modifié avec succès'
+        : 'Projet créé avec succès';
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: AppColors.darkSurface,
+          backgroundColor: err != null
+              ? AppColors.dangerRed
+              : AppColors.darkSurface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           content: Row(
             children: [
-              const Icon(
-                Icons.check_circle,
-                color: AppColors.successGreen,
+              Icon(
+                err != null ? Icons.error_outline : Icons.check_circle,
+                color: err != null ? Colors.white : AppColors.successGreen,
                 size: 20,
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
-                  message,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                  ),
+                  err ?? message,
+                  style: const TextStyle(color: Colors.white, fontSize: 14),
                 ),
               ),
             ],
           ),
         ),
       );
+
+    if (err != null) {
+      provider.clearError();
+      return;
+    }
+
     Navigator.of(context).pop(resultProject);
   }
 
@@ -218,8 +222,10 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
             padding: const EdgeInsets.only(right: 20),
             child: Center(
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.primaryPurple.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(20),
@@ -243,7 +249,11 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color.lerp(const Color(0xFFF7F8F8), AppColors.primaryPurple, 0.05)!,
+              Color.lerp(
+                const Color(0xFFF7F8F8),
+                AppColors.primaryPurple,
+                0.05,
+              )!,
               const Color(0xFFF7F8F8),
             ],
           ),
@@ -485,7 +495,9 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
                               Icon(
                                 Icons.expand_more,
                                 size: 22,
-                                color: AppColors.textMuted.withValues(alpha: 0.7),
+                                color: AppColors.textMuted.withValues(
+                                  alpha: 0.7,
+                                ),
                               ),
                             ],
                           ),
@@ -529,7 +541,9 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
                                 gradient: isSelected ? _purpleGradient() : null,
                                 color: isSelected
                                     ? null
-                                    : AppColors.primaryPurple.withValues(alpha: 0.07),
+                                    : AppColors.primaryPurple.withValues(
+                                        alpha: 0.07,
+                                      ),
                                 borderRadius: BorderRadius.circular(20),
                                 boxShadow: isSelected
                                     ? [
@@ -576,8 +590,9 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
                                   _selectedStatus == ProjectStatus.active,
                               activeColor: AppColors.warningAmber,
                               onTap: () {
-                                setState(() =>
-                                    _selectedStatus = ProjectStatus.active);
+                                setState(
+                                  () => _selectedStatus = ProjectStatus.active,
+                                );
                               },
                             ),
                           ),
@@ -590,8 +605,10 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
                                   _selectedStatus == ProjectStatus.completed,
                               activeColor: AppColors.successGreen,
                               onTap: () {
-                                setState(() =>
-                                    _selectedStatus = ProjectStatus.completed);
+                                setState(
+                                  () =>
+                                      _selectedStatus = ProjectStatus.completed,
+                                );
                               },
                             ),
                           ),
@@ -656,8 +673,3 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
     );
   }
 }
-
-
-
-
-

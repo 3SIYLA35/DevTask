@@ -4,6 +4,7 @@ import 'package:devtask/Models/task.dart';
 import 'package:devtask/Screens/project_detail_screen.dart';
 import 'package:devtask/Screens/project_form_screen.dart';
 import 'package:devtask/Screens/task_form_screen.dart';
+import 'package:devtask/Services/api_service.dart';
 import 'package:devtask/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -31,7 +32,9 @@ class DevTaskApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider<DevTaskProvider>(
-      create: (_) => DevTaskProvider(),
+      create: (_) => DevTaskProvider(
+        api: ApiService(baseUrl: 'http://10.0.2.2:6000'),
+      )..loadAll(),
       child: MaterialApp(
         title: 'DevTask',
         debugShowCheckedModeBanner: false,

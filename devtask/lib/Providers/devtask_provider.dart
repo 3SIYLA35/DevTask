@@ -3,15 +3,22 @@ import 'package:devtask/Models/project.dart';
 import 'package:devtask/Models/task.dart';
 import 'package:flutter/foundation.dart';
 
-import '../Data/mock_data.dart';
+import '../Services/api_service.dart';
 
 enum ProjectFilter { all, active, completed }
 
 class DevTaskProvider extends ChangeNotifier {
-  // Copies : on ne modifie jamais les listes de MockData
-  final List<Project> _projects = List.of(MockData.projects);
-  final List<Task> _tasks = List.of(MockData.tasks);
-  final List<Member> _members = List.of(MockData.members);
+  final ApiService _api;
+
+  List<Project> _projects = [];
+  List<Task> _tasks = [];
+  List<Member> _members = [];
+
+  bool isLoading = false;
+  bool isSyncing = false;
+  String? errorMessage;
+
+  DevTaskProvider({required ApiService api}) : _api = api;
 
   List<Project> get projects => List.unmodifiable(_projects);
   List<Task> get tasks => List.unmodifiable(_tasks);
@@ -76,54 +83,210 @@ class DevTaskProvider extends ChangeNotifier {
   static String newId(String prefix) =>
       '$prefix${DateTime.now().microsecondsSinceEpoch}';
 
+  void clearError() {
+    errorMessage = null;
+    notifyListeners();
+  }
+
+  // GET /api/projects, /api/tasks, /api/members
+  Future<void> loadAll() async {
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+
+    try {
+      final results = await Future.wait([
+        _api.fetchProjects(),
+        _api.fetchTasks(),
+        _api.fetchMembers(),
+      ]);
+      _projects = results[0] as List<Project>;
+      _tasks = results[1] as List<Task>;
+      _members = results[2] as List<Member>;
+    } catch (e) {
+      errorMessage = e.toString();
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  // POST /api/projects
   void addProject(Project project) {
     if (project.name.trim().isEmpty) return;
     _projects.add(project);
     notifyListeners();
+    _syncCreateProject(project);
   }
 
+  // PUT /api/projects/:id
   void updateProject(Project project) {
     final i = _projects.indexWhere((p) => p.id == project.id);
     if (i == -1 || project.name.trim().isEmpty) return;
+    final previous = _projects[i];
     _projects[i] = project;
     notifyListeners();
+    _syncUpdateProject(project, previous);
   }
 
+  // DELETE /api/projects/:id (cascade)
   void deleteProjectCascade(String projectId) {
+    final removedProjects = _projects.where((p) => p.id == projectId).toList();
+    final removedTasks = _tasks.where((t) => t.projectId == projectId).toList();
+    if (removedProjects.isEmpty) return;
+
     _projects.removeWhere((p) => p.id == projectId);
     _tasks.removeWhere((t) => t.projectId == projectId);
     notifyListeners();
+    _syncDeleteProjectCascade(projectId, removedProjects, removedTasks);
   }
 
+  // POST /api/tasks
   void addTask(Task task) {
     if (task.title.trim().isEmpty) return;
     if (getProjectById(task.projectId) == null) return;
     _tasks.add(task);
     notifyListeners();
+    _syncCreateTask(task);
   }
 
+  // PUT /api/tasks/:id
   void updateTask(Task task) {
     final i = _tasks.indexWhere((t) => t.id == task.id);
     if (i == -1 || task.title.trim().isEmpty) return;
+    final previous = _tasks[i];
     _tasks[i] = task;
     notifyListeners();
+    _syncUpdateTask(task, previous);
   }
 
+  // DELETE /api/tasks/:id
   void deleteTask(String taskId) {
-    _tasks.removeWhere((t) => t.id == taskId);
+    final idx = _tasks.indexWhere((t) => t.id == taskId);
+    if (idx == -1) return;
+    final removed = _tasks[idx];
+    _tasks.removeAt(idx);
     notifyListeners();
+    _syncDeleteTask(taskId, removed);
   }
 
-  /// todo -> inProgress -> done -> todo
+  // PATCH /api/tasks/:id/cycle-status
   void cycleTaskStatus(String taskId) {
     final i = _tasks.indexWhere((t) => t.id == taskId);
     if (i == -1) return;
-    final next = switch (_tasks[i].status) {
+    final previous = _tasks[i];
+    final next = switch (previous.status) {
       TaskStatus.todo => TaskStatus.inProgress,
       TaskStatus.inProgress => TaskStatus.done,
       TaskStatus.done => TaskStatus.todo,
     };
-    _tasks[i] = _tasks[i].copyWith(status: next);
+    _tasks[i] = previous.copyWith(status: next);
     notifyListeners();
+    _syncCycleTaskStatus(taskId, previous);
+  }
+
+  Future<void> _runSync(Future<void> Function() action) async {
+    isSyncing = true;
+    errorMessage = null;
+    notifyListeners();
+    try {
+      await action();
+    } catch (e) {
+      errorMessage = e.toString();
+    } finally {
+      isSyncing = false;
+      notifyListeners();
+    }
+  }
+
+  void _syncCreateProject(Project project) {
+    _runSync(() async {
+      final created = await _api.createProject(project);
+      final idx = _projects.indexWhere((p) => p.id == project.id);
+      if (idx != -1) _projects[idx] = created;
+    }).then((_) {
+      if (errorMessage != null) {
+        _projects.removeWhere((p) => p.id == project.id);
+        notifyListeners();
+      }
+    });
+  }
+
+  void _syncUpdateProject(Project project, Project previous) {
+    _runSync(() async {
+      await _api.updateProject(project);
+    }).then((_) {
+      if (errorMessage != null) {
+        final idx = _projects.indexWhere((p) => p.id == project.id);
+        if (idx != -1) _projects[idx] = previous;
+        notifyListeners();
+      }
+    });
+  }
+
+  void _syncDeleteProjectCascade(
+    String projectId,
+    List<Project> removedProjects,
+    List<Task> removedTasks,
+  ) {
+    _runSync(() async {
+      await _api.deleteProjectCascade(projectId);
+    }).then((_) {
+      if (errorMessage != null) {
+        _projects.addAll(removedProjects);
+        _tasks.addAll(removedTasks);
+        notifyListeners();
+      }
+    });
+  }
+
+  void _syncCreateTask(Task task) {
+    _runSync(() async {
+      final created = await _api.createTask(task);
+      final idx = _tasks.indexWhere((t) => t.id == task.id);
+      if (idx != -1) _tasks[idx] = created;
+    }).then((_) {
+      if (errorMessage != null) {
+        _tasks.removeWhere((t) => t.id == task.id);
+        notifyListeners();
+      }
+    });
+  }
+
+  void _syncUpdateTask(Task task, Task previous) {
+    _runSync(() async {
+      await _api.updateTask(task);
+    }).then((_) {
+      if (errorMessage != null) {
+        final idx = _tasks.indexWhere((t) => t.id == task.id);
+        if (idx != -1) _tasks[idx] = previous;
+        notifyListeners();
+      }
+    });
+  }
+
+  void _syncDeleteTask(String taskId, Task removed) {
+    _runSync(() async {
+      await _api.deleteTask(taskId);
+    }).then((_) {
+      if (errorMessage != null) {
+        _tasks.add(removed);
+        notifyListeners();
+      }
+    });
+  }
+
+  void _syncCycleTaskStatus(String taskId, Task previous) {
+    _runSync(() async {
+      final updated = await _api.cycleTaskStatus(taskId);
+      final idx = _tasks.indexWhere((t) => t.id == taskId);
+      if (idx != -1) _tasks[idx] = updated;
+    }).then((_) {
+      if (errorMessage != null) {
+        final idx = _tasks.indexWhere((t) => t.id == taskId);
+        if (idx != -1) _tasks[idx] = previous;
+        notifyListeners();
+      }
+    });
   }
 }

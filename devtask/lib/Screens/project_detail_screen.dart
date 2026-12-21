@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../theme/app_theme.dart';
 import '../Models/project.dart';
 import '../Models/task.dart';
@@ -12,38 +13,32 @@ import '../Widgets/task_tile.dart';
 import 'project_form_screen.dart';
 import 'task_form_screen.dart';
 
-// ---------------------------------------------------------------------------
-// Style helpers (same as Dashboard)
-// ---------------------------------------------------------------------------
 List<BoxShadow> _softShadow({bool strong = false}) => [
-      BoxShadow(
-        color: AppColors.primaryPurple.withValues(alpha: strong ? 0.18 : 0.08),
-        blurRadius: strong ? 24 : 16,
-        offset: Offset(0, strong ? 10 : 6),
-      ),
-      BoxShadow(
-        color: Colors.black.withValues(alpha: 0.03),
-        blurRadius: 4,
-        offset: const Offset(0, 2),
-      ),
-    ];
+  BoxShadow(
+    color: AppColors.primaryPurple.withValues(alpha: strong ? 0.18 : 0.08),
+    blurRadius: strong ? 24 : 16,
+    offset: Offset(0, strong ? 10 : 6),
+  ),
+  BoxShadow(
+    color: Colors.black.withValues(alpha: 0.03),
+    blurRadius: 4,
+    offset: const Offset(0, 2),
+  ),
+];
 
 LinearGradient _purpleGradient() => LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [
-        Color.lerp(AppColors.primaryPurple, Colors.white, 0.25)!,
-        AppColors.primaryPurple,
-      ],
-    );
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [
+    Color.lerp(AppColors.primaryPurple, Colors.white, 0.25)!,
+    AppColors.primaryPurple,
+  ],
+);
 
 class ProjectDetailScreen extends StatelessWidget {
   final String projectId;
 
-  const ProjectDetailScreen({
-    super.key,
-    required this.projectId,
-  });
+  const ProjectDetailScreen({super.key, required this.projectId});
 
   void _openTaskForm(BuildContext context, String id, {Task? task}) {
     Navigator.of(context).push(
@@ -58,43 +53,63 @@ class ProjectDetailScreen extends StatelessWidget {
     Project project,
   ) async {
     final confirmed = await showDeleteProjectDialog(context, project);
-    if (confirmed && context.mounted) {
-      context.read<DevTaskProvider>().deleteProjectCascade(project.id);
-      Navigator.of(context).pop();
+    if (!confirmed || !context.mounted) return;
+
+    final provider = context.read<DevTaskProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+
+    provider.deleteProjectCascade(project.id);
+
+    final err = provider.errorMessage;
+    if (err != null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(err), backgroundColor: AppColors.dangerRed),
+      );
+      provider.clearError();
+      return;
     }
+
+    navigator.pop();
+    messenger.showSnackBar(const SnackBar(content: Text('Projet supprimé')));
   }
 
   Future<void> _confirmDeleteTask(BuildContext context, Task task) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Supprimer la tâche'),
-          content: Text('Voulez-vous vraiment supprimer « ${task.title} » ?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Annuler'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.dangerRed,
-              ),
-              child: const Text('Supprimer'),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (confirmed == true && context.mounted) {
-      context.read<DevTaskProvider>().deleteTask(task.id);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Tâche supprimée')),
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) {
+      return AlertDialog(
+        title: const Text('Supprimer la tâche'),
+        content: Text('Voulez-vous vraiment supprimer « ${task.title} » ?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.dangerRed),
+            child: const Text('Supprimer'),
+          ),
+        ],
       );
-    }
+    },
+  );
+
+  if (confirmed == true && context.mounted) {
+    final provider = context.read<DevTaskProvider>();
+    provider.deleteTask(task.id);
+
+    final err = provider.errorMessage;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(err ?? 'Tâche supprimée'),
+        backgroundColor: err != null ? AppColors.dangerRed : null,
+      ),
+    );
+    if (err != null) provider.clearError();
   }
+}
 
   @override
   Widget build(BuildContext context) {
@@ -229,7 +244,11 @@ class ProjectDetailScreen extends StatelessWidget {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color.lerp(const Color(0xFFF7F8F8), AppColors.primaryPurple, 0.05)!,
+              Color.lerp(
+                const Color(0xFFF7F8F8),
+                AppColors.primaryPurple,
+                0.05,
+              )!,
               const Color(0xFFF7F8F8),
             ],
           ),
@@ -256,7 +275,10 @@ class ProjectDetailScreen extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     gradient: _purpleGradient(),
                     borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -284,8 +306,7 @@ class ProjectDetailScreen extends StatelessWidget {
               const EmptyStateWidget(
                 icon: Icons.checklist,
                 title: 'Aucune tâche',
-                message:
-                    'Ajoutez une première tâche pour suivre l\'avancement de ce projet.',
+                message: 'Ajoutez une première tâche pour suivre l\'avancement de ce projet.',
               )
             else
               ListView.builder(
@@ -299,8 +320,19 @@ class ProjectDetailScreen extends StatelessWidget {
                     task: task,
                     assignee: assignee,
                     onTap: () => _openTaskForm(context, project.id, task: task),
-                    onStatusTap: () =>
-                        context.read<DevTaskProvider>().cycleTaskStatus(task.id),
+                    onStatusTap: () {
+                      final provider = context.read<DevTaskProvider>();
+                      provider.cycleTaskStatus(task.id);
+                      if (provider.errorMessage != null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(provider.errorMessage!),
+                            backgroundColor: AppColors.dangerRed,
+                          ),
+                        );
+                        provider.clearError();
+                      }
+                    },
                     onDelete: () => _confirmDeleteTask(context, task),
                   );
                 },
@@ -347,11 +379,7 @@ class _CircleIconButton extends StatelessWidget {
               color: Colors.white,
               boxShadow: _softShadow(),
             ),
-            child: Icon(
-              icon,
-              size: 18,
-              color: color,
-            ),
+            child: Icon(icon, size: 18, color: color),
           ),
         ),
       ),
@@ -385,10 +413,7 @@ class _ProjectHeaderCard extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            const Color(0xFF1A1E2B),
-            AppColors.darkSurface,
-          ],
+          colors: [const Color(0xFF1A1E2B), AppColors.darkSurface],
         ),
         borderRadius: BorderRadius.circular(AppRadius.lg),
         boxShadow: [
@@ -448,10 +473,7 @@ class _ProjectHeaderCard extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 formatDate(project.dueDate),
-                style: TextStyle(
-                  color: secondaryOnDark,
-                  fontSize: 13,
-                ),
+                style: TextStyle(color: secondaryOnDark, fontSize: 13),
               ),
             ],
           ),

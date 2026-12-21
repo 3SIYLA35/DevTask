@@ -1,4 +1,3 @@
-
 import 'package:devtask/Models/task.dart';
 import 'package:devtask/Providers/devtask_provider.dart';
 import 'package:devtask/Widgets/empty_state.dart';
@@ -14,36 +13,31 @@ const Color _backgroundColor = Color(0xFFF7F7FB);
 const Color _darkColor = Color(0xFF1A1E2B);
 
 List<BoxShadow> _softShadow({bool strong = false}) => [
-      BoxShadow(
-        color: AppColors.primaryPurple.withValues(
-          alpha: strong ? 0.15 : 0.07,
-        ),
-        blurRadius: strong ? 18 : 12,
-        offset: Offset(0, strong ? 7 : 4),
-      ),
-      BoxShadow(
-        color: Colors.black.withValues(alpha: 0.025),
-        blurRadius: 4,
-        offset: const Offset(0, 2),
-      ),
-    ];
+  BoxShadow(
+    color: AppColors.primaryPurple.withValues(alpha: strong ? 0.15 : 0.07),
+    blurRadius: strong ? 18 : 12,
+    offset: Offset(0, strong ? 7 : 4),
+  ),
+  BoxShadow(
+    color: Colors.black.withValues(alpha: 0.025),
+    blurRadius: 4,
+    offset: const Offset(0, 2),
+  ),
+];
 
 LinearGradient _purpleGradient() => LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [
-        Color.lerp(AppColors.primaryPurple, Colors.white, 0.22)!,
-        AppColors.primaryPurple,
-      ],
-    );
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [
+    Color.lerp(AppColors.primaryPurple, Colors.white, 0.22)!,
+    AppColors.primaryPurple,
+  ],
+);
 
 class DashboardScreen extends StatefulWidget {
   final ValueChanged<ProjectFilter>? onOpenProjects;
 
-  const DashboardScreen({
-    super.key,
-    this.onOpenProjects,
-  });
+  const DashboardScreen({super.key, this.onOpenProjects});
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -57,10 +51,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     Navigator.push(
       context,
       MaterialPageRoute<void>(
-        builder: (_) => TaskFormScreen(
-          projectId: task.projectId,
-          task: task,
-        ),
+        builder: (_) => TaskFormScreen(projectId: task.projectId, task: task),
       ),
     );
   }
@@ -68,6 +59,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<DevTaskProvider>();
+    final error = provider.errorMessage;
+    if (error != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(error),
+              backgroundColor: AppColors.dangerRed,
+            ),
+          );
+        provider.clearError();
+      });
+    }
     final remaining = provider.remainingTasks;
 
     final filtered = remaining.where((task) {
@@ -127,185 +133,180 @@ class _DashboardScreenState extends State<DashboardScreen> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color.lerp(
-                _backgroundColor,
-                AppColors.primaryPurple,
-                0.045,
-              )!,
+              Color.lerp(_backgroundColor, AppColors.primaryPurple, 0.045)!,
               _backgroundColor,
             ],
           ),
         ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _GlobalProgressCard(
-                done: provider.completedTasksCount,
-                total: provider.completedTasksCount + remaining.length,
-              ),
-
-              const SizedBox(height: 12),
-
-              GridView.builder(
-                shrinkWrap: true,
-                clipBehavior: Clip.none,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: tiles.length,
-                gridDelegate:
-                    const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 280,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                  mainAxisExtent: 88,
+        child:provider.isLoading && provider.projects.isEmpty
+            ? const Center(child: CircularProgressIndicator())
+            :RefreshIndicator(
+          onRefresh: provider.loadAll,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _GlobalProgressCard(
+                  done: provider.completedTasksCount,
+                  total: provider.completedTasksCount + remaining.length,
                 ),
-                itemBuilder: (context, index) => tiles[index],
-              ),
-
-              const SizedBox(height: 20),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Tâches restantes',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.darkSurface,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: _purpleGradient(),
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                      boxShadow: _softShadow(),
-                    ),
-                    child: Text(
-                      '${filtered.length}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 10),
-
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                  boxShadow: _softShadow(),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const _FilterLabel('Statut'),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 7,
-                      runSpacing: 7,
-                      children: [
-                        _FilterChipButton(
-                          label: 'Tous',
-                          selected: _statusFilter == null,
-                          onTap: () => setState(() => _statusFilter = null),
-                        ),
-                        _FilterChipButton(
-                          label: TaskStatus.todo.label,
-                          selected: _statusFilter == TaskStatus.todo,
-                          onTap: () => setState(
-                            () => _statusFilter = TaskStatus.todo,
-                          ),
-                        ),
-                        _FilterChipButton(
-                          label: TaskStatus.inProgress.label,
-                          selected:
-                              _statusFilter == TaskStatus.inProgress,
-                          onTap: () => setState(
-                            () => _statusFilter = TaskStatus.inProgress,
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 13),
-
-                    const _FilterLabel('Membre'),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 7,
-                      runSpacing: 7,
-                      children: [
-                        _FilterChipButton(
-                          label: 'Tous',
-                          selected: _memberFilter == null,
-                          onTap: () => setState(() => _memberFilter = null),
-                        ),
-                        ...provider.members.map(
-                          (member) => _FilterChipButton(
-                            label: member.name,
-                            selected: _memberFilter == member.id,
-                            onTap: () => setState(
-                              () => _memberFilter = member.id,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              if (remaining.isEmpty)
-                const EmptyStateWidget(
-                  icon: Icons.check_circle_outline,
-                  title: 'Aucune tâche restante',
-                  message: 'Toutes les tâches sont terminées.',
-                )
-              else if (filtered.isEmpty)
-                const EmptyStateWidget(
-                  icon: Icons.search_off,
-                  title: 'Aucun résultat',
-                  message: 'Aucune tâche ne correspond à ces filtres.',
-                )
-              else
-                ListView.builder(
+          
+                const SizedBox(height: 12),
+          
+                GridView.builder(
                   shrinkWrap: true,
                   clipBehavior: Clip.none,
                   physics: const NeverScrollableScrollPhysics(),
-                  itemCount: filtered.length,
-                  itemBuilder: (context, index) {
-                    final task = filtered[index];
-                    final project =
-                        provider.getProjectById(task.projectId);
-                    final member =
-                        provider.getMemberById(task.assigneeId);
-
-                    return _TaskCard(
-                      task: task,
-                      projectName: project?.name ?? 'Projet inconnu',
-                      memberName: member?.name ?? 'Non assigné',
-                      onTap: () => _openTask(task),
-                    );
-                  },
+                  itemCount: tiles.length,
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 280,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                    mainAxisExtent: 88,
+                  ),
+                  itemBuilder: (context, index) => tiles[index],
                 ),
-
-              const SizedBox(height: 12),
-            ],
+          
+                const SizedBox(height: 20),
+          
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Tâches restantes',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.darkSurface,
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: _purpleGradient(),
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                        boxShadow: _softShadow(),
+                      ),
+                      child: Text(
+                        '${filtered.length}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+          
+                const SizedBox(height: 10),
+          
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    boxShadow: _softShadow(),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _FilterLabel('Statut'),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 7,
+                        runSpacing: 7,
+                        children: [
+                          _FilterChipButton(
+                            label: 'Tous',
+                            selected: _statusFilter == null,
+                            onTap: () => setState(() => _statusFilter = null),
+                          ),
+                          _FilterChipButton(
+                            label: TaskStatus.todo.label,
+                            selected: _statusFilter == TaskStatus.todo,
+                            onTap: () =>
+                                setState(() => _statusFilter = TaskStatus.todo),
+                          ),
+                          _FilterChipButton(
+                            label: TaskStatus.inProgress.label,
+                            selected: _statusFilter == TaskStatus.inProgress,
+                            onTap: () => setState(
+                              () => _statusFilter = TaskStatus.inProgress,
+                            ),
+                          ),
+                        ],
+                      ),
+          
+                      const SizedBox(height: 13),
+          
+                      const _FilterLabel('Membre'),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 7,
+                        runSpacing: 7,
+                        children: [
+                          _FilterChipButton(
+                            label: 'Tous',
+                            selected: _memberFilter == null,
+                            onTap: () => setState(() => _memberFilter = null),
+                          ),
+                          ...provider.members.map(
+                            (member) => _FilterChipButton(
+                              label: member.name,
+                              selected: _memberFilter == member.id,
+                              onTap: () =>
+                                  setState(() => _memberFilter = member.id),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+          
+                const SizedBox(height: 12),
+          
+                if (remaining.isEmpty)
+                  const EmptyStateWidget(
+                    icon: Icons.check_circle_outline,
+                    title: 'Aucune tâche restante',
+                    message: 'Toutes les tâches sont terminées.',
+                  )
+                else if (filtered.isEmpty)
+                  const EmptyStateWidget(
+                    icon: Icons.search_off,
+                    title: 'Aucun résultat',
+                    message: 'Aucune tâche ne correspond à ces filtres.',
+                  )
+                else
+                  ListView.builder(
+                    shrinkWrap: true,
+                    clipBehavior: Clip.none,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: filtered.length,
+                    itemBuilder: (context, index) {
+                      final task = filtered[index];
+                      final project = provider.getProjectById(task.projectId);
+                      final member = provider.getMemberById(task.assigneeId);
+          
+                      return _TaskCard(
+                        task: task,
+                        projectName: project?.name ?? 'Projet inconnu',
+                        memberName: member?.name ?? 'Non assigné',
+                        onTap: () => _openTask(task),
+                      );
+                    },
+                  ),
+          
+                const SizedBox(height: 12),
+              ],
+            ),
           ),
         ),
       ),
@@ -355,18 +356,11 @@ class _StatTile extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10),
                       boxShadow: _softShadow(),
                     ),
-                    child: Icon(
-                      icon,
-                      color: Colors.white,
-                      size: 17,
-                    ),
+                    child: Icon(icon, color: Colors.white, size: 17),
                   ),
                   const SizedBox(width: 9),
                   TweenAnimationBuilder<double>(
-                    tween: Tween<double>(
-                      begin: 0,
-                      end: value.toDouble(),
-                    ),
+                    tween: Tween<double>(begin: 0, end: value.toDouble()),
                     duration: const Duration(milliseconds: 550),
                     curve: Curves.easeOutCubic,
                     builder: (context, animatedValue, _) => Text(
@@ -378,7 +372,7 @@ class _StatTile extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Spacer()
+                  const Spacer(),
                 ],
               ),
               const SizedBox(height: 7),
@@ -404,10 +398,7 @@ class _GlobalProgressCard extends StatelessWidget {
   final int done;
   final int total;
 
-  const _GlobalProgressCard({
-    required this.done,
-    required this.total,
-  });
+  const _GlobalProgressCard({required this.done, required this.total});
 
   @override
   Widget build(BuildContext context) {
@@ -420,10 +411,7 @@ class _GlobalProgressCard extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF222437),
-            _darkColor,
-          ],
+          colors: [Color(0xFF222437), _darkColor],
         ),
         borderRadius: BorderRadius.circular(AppRadius.lg),
         boxShadow: [
@@ -506,9 +494,7 @@ class _GlobalProgressCard extends StatelessWidget {
                       widthFactor: value.clamp(0.0, 1.0),
                       child: Container(
                         height: 6,
-                        decoration: BoxDecoration(
-                          gradient: _purpleGradient(),
-                        ),
+                        decoration: BoxDecoration(gradient: _purpleGradient()),
                       ),
                     ),
                   ],
@@ -539,10 +525,7 @@ class _FilterChipButton extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 7,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
           gradient: selected ? _purpleGradient() : null,
           color: selected
@@ -612,10 +595,7 @@ class _TaskCard extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppRadius.lg),
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 13,
-              vertical: 11,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
             child: Row(
               children: [
                 Container(
@@ -642,24 +622,16 @@ class _TaskCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      _InfoLine(
-                        icon: Icons.folder_outlined,
-                        text: projectName,
-                      ),
+                      _InfoLine(icon: Icons.folder_outlined, text: projectName),
                       const SizedBox(height: 3),
-                      _InfoLine(
-                        icon: Icons.person_outline,
-                        text: memberName,
-                      ),
+                      _InfoLine(icon: Icons.person_outline, text: memberName),
                     ],
                   ),
                 ),
                 const SizedBox(width: 8),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    _StatusBadge(status: task.status)
-                  ],
+                  children: [_StatusBadge(status: task.status)],
                 ),
               ],
             ),
@@ -674,10 +646,7 @@ class _InfoLine extends StatelessWidget {
   final IconData icon;
   final String text;
 
-  const _InfoLine({
-    required this.icon,
-    required this.text,
-  });
+  const _InfoLine({required this.icon, required this.text});
 
   @override
   Widget build(BuildContext context) {
@@ -708,17 +677,12 @@ class _InfoLine extends StatelessWidget {
 class _StatusBadge extends StatelessWidget {
   final TaskStatus status;
 
-  const _StatusBadge({
-    required this.status,
-  });
+  const _StatusBadge({required this.status});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 8,
-        vertical: 5,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
         color: status.color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(AppRadius.pill),

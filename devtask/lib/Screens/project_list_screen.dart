@@ -275,34 +275,46 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
   }
 
   Widget _buildList(
-    DevTaskProvider provider,
-    List<Project> projects,
-  ) {
-    if (provider.projects.isEmpty) {
-      return SingleChildScrollView(
-        child: EmptyStateWidget(
-          icon: Icons.create_new_folder_outlined,
-          title: 'Aucun projet',
-          message: 'Créez votre premier projet pour commencer.',
-          actionLabel: 'Créer un projet',
-          onAction: _openForm,
-        ),
-      );
-    }
+  DevTaskProvider provider,
+  List<Project> projects,
+) {
+  if (provider.isLoading && provider.projects.isEmpty) {
+    return const Center(child: CircularProgressIndicator());
+  }
 
-    if (projects.isEmpty) {
-      return SingleChildScrollView(
-        child: EmptyStateWidget(
-          icon: Icons.search_off,
-          title: 'Aucun projet trouvé',
-          message: 'Modifiez la recherche ou le filtre.',
-          actionLabel: 'Réinitialiser',
-          onAction: _resetSearch,
-        ),
-      );
-    }
+  if (provider.projects.isEmpty) {
+    return RefreshIndicator(
+      onRefresh: provider.loadAll,
+      child: ListView(
+        children: [
+          const SizedBox(height: 80),
+          EmptyStateWidget(
+            icon: Icons.create_new_folder_outlined,
+            title: 'Aucun projet',
+            message: 'Créez votre premier projet pour commencer.',
+            actionLabel: 'Créer un projet',
+            onAction: _openForm,
+          ),
+        ],
+      ),
+    );
+  }
 
-    return ListView.builder(
+  if (projects.isEmpty) {
+    return SingleChildScrollView(
+      child: EmptyStateWidget(
+        icon: Icons.search_off,
+        title: 'Aucun projet trouvé',
+        message: 'Modifiez la recherche ou le filtre.',
+        actionLabel: 'Réinitialiser',
+        onAction: _resetSearch,
+      ),
+    );
+  }
+
+  return RefreshIndicator(
+    onRefresh: provider.loadAll,
+    child: ListView.builder(
       padding: const EdgeInsets.only(bottom: 100),
       itemCount: projects.length,
       itemBuilder: (context, i) {
@@ -313,17 +325,17 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
           key: ValueKey(project.id),
           project: project,
           progress: provider.projectProgress(project.id),
-          doneCount: tasks
-              .where((t) => t.status == TaskStatus.done)
-              .length,
+          doneCount: tasks.where((t) => t.status == TaskStatus.done).length,
           totalCount: tasks.length,
           members: provider.membersForProject(project.id),
           onTap: () => _openDetail(project.id),
           onEdit: () => _openForm(project),
         );
       },
-    );
-  }
+    ),
+  );
+}
+
 }
 
 class _FilterChip extends StatelessWidget {
