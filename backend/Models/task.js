@@ -2,8 +2,12 @@ const mongoose = require('mongoose');
 
 const taskSchema = new mongoose.Schema(
   {
-    id: { type: String, required: true, unique: true, index: true },
-    projectId: { type: String, required: true, index: true },
+    projectId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Project',
+      required: true,
+      index: true,
+    },
     title: { type: String, required: true, trim: true },
     description: { type: String, default: '' },
     assigneeId: { type: String, required: true, index: true },
@@ -23,7 +27,9 @@ const taskSchema = new mongoose.Schema(
     timestamps: true,
     toJSON: {
       virtuals: false,
-      transform: (_, ret) => {
+      transform: (_doc, ret) => {
+        ret.id = ret._id.toString();
+        ret.projectId = ret.projectId?.toString();
         delete ret._id;
         delete ret.__v;
         return ret;

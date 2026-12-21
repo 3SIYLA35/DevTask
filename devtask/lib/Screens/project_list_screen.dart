@@ -81,21 +81,14 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
     });
   }
 
-  void _openForm([Project? project]) {
-    final provider = context.read<DevTaskProvider>();
-
-    Navigator.push(
-      context,
-      MaterialPageRoute<void>(
-        builder: (_) => ProjectFormScreen(
-          project: project,
-          onSave: project == null
-              ? provider.addProject
-              : provider.updateProject,
-        ),
-      ),
-    );
-  }
+void _openForm([Project? project]) {
+  Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => ProjectFormScreen(project: project),
+    ),
+  );
+}
 
   void _openDetail(String projectId) {
     Navigator.push(

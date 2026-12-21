@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
 import '../theme/app_theme.dart';
 import '../Models/task.dart';
 import '../Models/member.dart';
@@ -8,32 +7,36 @@ import '../Providers/devtask_provider.dart';
 import '../utils/labels.dart';
 
 List<BoxShadow> _softShadow({bool strong = false}) => [
-  BoxShadow(
-    color: AppColors.primaryPurple.withValues(alpha: strong ? 0.18 : 0.08),
-    blurRadius: strong ? 24 : 16,
-    offset: Offset(0, strong ? 10 : 6),
-  ),
-  BoxShadow(
-    color: Colors.black.withValues(alpha: 0.03),
-    blurRadius: 4,
-    offset: const Offset(0, 2),
-  ),
-];
+      BoxShadow(
+        color: AppColors.primaryPurple.withValues(alpha: strong ? 0.18 : 0.08),
+        blurRadius: strong ? 24 : 16,
+        offset: Offset(0, strong ? 10 : 6),
+      ),
+      BoxShadow(
+        color: Colors.black.withValues(alpha: 0.03),
+        blurRadius: 4,
+        offset: const Offset(0, 2),
+      ),
+    ];
 
 LinearGradient _purpleGradient() => LinearGradient(
-  begin: Alignment.topLeft,
-  end: Alignment.bottomRight,
-  colors: [
-    Color.lerp(AppColors.primaryPurple, Colors.white, 0.25)!,
-    AppColors.primaryPurple,
-  ],
-);
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Color.lerp(AppColors.primaryPurple, Colors.white, 0.25)!,
+        AppColors.primaryPurple,
+      ],
+    );
 
 class TaskFormScreen extends StatefulWidget {
   final String projectId;
   final Task? task;
 
-  const TaskFormScreen({super.key, required this.projectId, this.task});
+  const TaskFormScreen({
+    super.key,
+    required this.projectId,
+    this.task,
+  });
 
   @override
   State<TaskFormScreen> createState() => _TaskFormScreenState();
@@ -57,9 +60,8 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     super.initState();
     final existing = widget.task;
     _titleController = TextEditingController(text: existing?.title ?? '');
-    _descriptionController = TextEditingController(
-      text: existing?.description ?? '',
-    );
+    _descriptionController =
+        TextEditingController(text: existing?.description ?? '');
     _hoursController = TextEditingController(
       text: (existing?.estimatedHours ?? 2).toString(),
     );
@@ -76,7 +78,10 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     super.dispose();
   }
 
-  InputDecoration _inputDecoration({String? label, String? hint}) {
+  InputDecoration _inputDecoration({
+    String? label,
+    String? hint,
+  }) {
     return InputDecoration(
       labelText: label,
       hintText: hint,
@@ -100,11 +105,17 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.dangerRed, width: 1.5),
+        borderSide: const BorderSide(
+          color: AppColors.dangerRed,
+          width: 1.5,
+        ),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.dangerRed, width: 1.5),
+        borderSide: const BorderSide(
+          color: AppColors.dangerRed,
+          width: 1.5,
+        ),
       ),
     );
   }
@@ -132,7 +143,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     } else {
       provider.addTask(
         Task(
-          id: DevTaskProvider.newId('t'),
+          id:'',
           projectId: widget.projectId,
           title: title,
           description: description,
@@ -144,22 +155,22 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     }
 
     final messenger = ScaffoldMessenger.of(context);
-    final err = provider.errorMessage;
-    final message = _isEditing ? 'Tâche modifiée' : 'Tâche ajoutée';
+final err = provider.errorMessage;
+final message = _isEditing ? 'Tâche modifiée' : 'Tâche ajoutée';
 
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(err ?? message),
-        backgroundColor: err != null ? AppColors.dangerRed : null,
-      ),
-    );
+messenger.showSnackBar(
+  SnackBar(
+    content: Text(err ?? message),
+    backgroundColor: err != null ? AppColors.dangerRed : null,
+  ),
+);
 
-    if (err != null) {
-      provider.clearError();
-      return;
-    }
+if (err != null) {
+  provider.clearError();
+  return;
+}
 
-    Navigator.of(context).pop();
+Navigator.of(context).pop();
   }
 
   int _currentHours() {
@@ -198,10 +209,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
               onTap: () => onSelected(item),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 9,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                 decoration: BoxDecoration(
                   color: isSelected
                       ? color.withValues(alpha: 0.12)
@@ -242,9 +250,10 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     final provider = context.watch<DevTaskProvider>();
     final members = provider.members;
     final projectName = provider.getProjectById(widget.projectId)?.name ?? '';
-    final validAssigneeId = members.any((m) => m.id == _selectedAssigneeId)
-        ? _selectedAssigneeId
-        : null;
+    final validAssigneeId =
+        members.any((m) => m.id == _selectedAssigneeId)
+            ? _selectedAssigneeId
+            : null;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF7F8F8),
@@ -366,11 +375,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color.lerp(
-                const Color(0xFFF7F8F8),
-                AppColors.primaryPurple,
-                0.05,
-              )!,
+              Color.lerp(const Color(0xFFF7F8F8), AppColors.primaryPurple, 0.05)!,
               const Color(0xFFF7F8F8),
             ],
           ),
@@ -458,8 +463,11 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                       selectedValue: _priority,
                       labelOf: (p) => p.label,
                       colorOf: (p) => p.color,
-                      leadingOf: (p) =>
-                          Icon(Icons.flag_outlined, size: 14, color: p.color),
+                      leadingOf: (p) => Icon(
+                        Icons.flag_outlined,
+                        size: 14,
+                        color: p.color,
+                      ),
                       onSelected: (p) => setState(() => _priority = p),
                     ),
                     if (_isEditing) ...[
@@ -518,8 +526,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                   ),
                                   Expanded(
                                     child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
+                                      mainAxisAlignment: MainAxisAlignment.center,
                                       children: [
                                         Text(
                                           '$hours',
@@ -597,7 +604,10 @@ class _HeroCard extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [const Color(0xFF1A1E2B), AppColors.darkSurface],
+          colors: [
+            const Color(0xFF1A1E2B),
+            AppColors.darkSurface,
+          ],
         ),
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
@@ -724,7 +734,9 @@ class _MemberRow extends StatelessWidget {
           child: Text(
             member.name,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w500),
+            style: const TextStyle(
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
       ],

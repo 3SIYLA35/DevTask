@@ -2,7 +2,6 @@ const mongoose = require('mongoose');
 
 const projectSchema = new mongoose.Schema(
   {
-    id: { type: String, required: true, unique: true, index: true },
     name: { type: String, required: true, trim: true },
     description: { type: String, default: '' },
     dueDate: { type: Date, required: true },
@@ -17,7 +16,8 @@ const projectSchema = new mongoose.Schema(
     timestamps: true,
     toJSON: {
       virtuals: false,
-      transform: (_, ret) => {
+      transform: (_doc, ret) => {
+        ret.id = ret._id.toString();
         delete ret._id;
         delete ret.__v;
         return ret;

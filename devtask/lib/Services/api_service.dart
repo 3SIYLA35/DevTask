@@ -30,7 +30,7 @@ class ApiService {
     final res = await _client.post(
       Uri.parse('$baseUrl/api/projects'),
       headers: _headers,
-      body: jsonEncode(_projectToJson(project)),
+      body: jsonEncode(_projectToJson(project, includeId: false)),
     );
     _ensureCreatedOrOk(res);
     return _projectFromJson(jsonDecode(res.body) as Map<String, dynamic>);
@@ -40,7 +40,7 @@ class ApiService {
     final res = await _client.put(
       Uri.parse('$baseUrl/api/projects/${project.id}'),
       headers: _headers,
-      body: jsonEncode(_projectToJson(project)),
+      body: jsonEncode(_projectToJson(project, includeId: true)),
     );
     _ensureOk(res);
     return _projectFromJson(jsonDecode(res.body) as Map<String, dynamic>);
@@ -63,7 +63,7 @@ class ApiService {
     final res = await _client.post(
       Uri.parse('$baseUrl/api/tasks'),
       headers: _headers,
-      body: jsonEncode(_taskToJson(task)),
+      body: jsonEncode(_taskToJson(task, includeId: false)),
     );
     _ensureCreatedOrOk(res);
     return _taskFromJson(jsonDecode(res.body) as Map<String, dynamic>);
@@ -73,7 +73,7 @@ class ApiService {
     final res = await _client.put(
       Uri.parse('$baseUrl/api/tasks/${task.id}'),
       headers: _headers,
-      body: jsonEncode(_taskToJson(task)),
+      body: jsonEncode(_taskToJson(task, includeId: true)),
     );
     _ensureOk(res);
     return _taskFromJson(jsonDecode(res.body) as Map<String, dynamic>);
@@ -109,8 +109,16 @@ class ApiService {
     }
   }
 
+  String _extractId(Map<String, dynamic> json) {
+    final raw = json['_id'] ?? json['id'];
+    if (raw == null) {
+      throw const FormatException('Missing _id/id in JSON response');
+    }
+    return raw.toString();
+  }
+
   Project _projectFromJson(Map<String, dynamic> json) => Project(
-        id: json['id'] as String,
+        id: _extractId(json),
         name: json['name'] as String,
         description: (json['description'] as String?) ?? '',
         dueDate: DateTime.parse(json['dueDate'] as String),
@@ -118,8 +126,8 @@ class ApiService {
         tag: (json['tag'] as String?) ?? 'Mobile',
       );
 
-  Map<String, dynamic> _projectToJson(Project p) => {
-        'id': p.id,
+  Map<String, dynamic> _projectToJson(Project p, {required bool includeId}) => {
+        if (includeId && p.id.isNotEmpty) 'id': p.id,
         'name': p.name,
         'description': p.description,
         'dueDate': p.dueDate.toUtc().toIso8601String(),
@@ -128,18 +136,18 @@ class ApiService {
       };
 
   Task _taskFromJson(Map<String, dynamic> json) => Task(
-        id: json['id'] as String,
-        projectId: json['projectId'] as String,
+        id: _extractId(json),
+        projectId: (json['projectId'] ?? '').toString(),
         title: json['title'] as String,
         description: (json['description'] as String?) ?? '',
-        assigneeId: (json['assigneeId'] as String?) ?? '',
+        assigneeId: (json['assigneeId'] ?? '').toString(),
         priority: TaskPriority.values.byName((json['priority'] as String?) ?? 'medium'),
         status: TaskStatus.values.byName((json['status'] as String?) ?? 'todo'),
         estimatedHours: (json['estimatedHours'] as int?) ?? 2,
       );
 
-  Map<String, dynamic> _taskToJson(Task t) => {
-        'id': t.id,
+  Map<String, dynamic> _taskToJson(Task t, {required bool includeId}) => {
+        if (includeId && t.id.isNotEmpty) 'id': t.id,
         'projectId': t.projectId,
         'title': t.title,
         'description': t.description,
@@ -150,7 +158,7 @@ class ApiService {
       };
 
   Member _memberFromJson(Map<String, dynamic> json) => Member(
-        id: json['id'] as String,
+        id: _extractId(json),
         name: json['name'] as String,
         role: (json['role'] as String?) ?? 'Développeur',
         colorValue: (json['colorValue'] as int?) ?? 0xFF6E5BE4,

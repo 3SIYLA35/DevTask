@@ -49,7 +49,6 @@ class DevTaskProvider extends ChangeNotifier {
   List<Task> tasksForProject(String projectId) =>
       _tasks.where((t) => t.projectId == projectId).toList();
 
-  /// 0.0 à 1.0 ; 0.0 si le projet n'a aucune tâche
   double projectProgress(String projectId) {
     final list = tasksForProject(projectId);
     if (list.isEmpty) return 0.0;
@@ -57,13 +56,11 @@ class DevTaskProvider extends ChangeNotifier {
     return done / list.length;
   }
 
-  /// Membres distincts assignés aux tâches d'un projet
   List<Member> membersForProject(String projectId) {
     final ids = tasksForProject(projectId).map((t) => t.assigneeId).toSet();
     return _members.where((m) => ids.contains(m.id)).toList();
   }
 
-  /// Recherche par nom + filtre par état
   List<Project> filteredProjects({
     String query = '',
     ProjectFilter filter = ProjectFilter.all,
@@ -80,15 +77,11 @@ class DevTaskProvider extends ChangeNotifier {
     }).toList();
   }
 
-  static String newId(String prefix) =>
-      '$prefix${DateTime.now().microsecondsSinceEpoch}';
-
   void clearError() {
     errorMessage = null;
     notifyListeners();
   }
 
-  // GET /api/projects, /api/tasks, /api/members
   Future<void> loadAll() async {
     isLoading = true;
     errorMessage = null;
@@ -111,7 +104,6 @@ class DevTaskProvider extends ChangeNotifier {
     }
   }
 
-  // POST /api/projects
   void addProject(Project project) {
     if (project.name.trim().isEmpty) return;
     _projects.add(project);
@@ -119,7 +111,6 @@ class DevTaskProvider extends ChangeNotifier {
     _syncCreateProject(project);
   }
 
-  // PUT /api/projects/:id
   void updateProject(Project project) {
     final i = _projects.indexWhere((p) => p.id == project.id);
     if (i == -1 || project.name.trim().isEmpty) return;
@@ -129,7 +120,6 @@ class DevTaskProvider extends ChangeNotifier {
     _syncUpdateProject(project, previous);
   }
 
-  // DELETE /api/projects/:id (cascade)
   void deleteProjectCascade(String projectId) {
     final removedProjects = _projects.where((p) => p.id == projectId).toList();
     final removedTasks = _tasks.where((t) => t.projectId == projectId).toList();
@@ -141,7 +131,6 @@ class DevTaskProvider extends ChangeNotifier {
     _syncDeleteProjectCascade(projectId, removedProjects, removedTasks);
   }
 
-  // POST /api/tasks
   void addTask(Task task) {
     if (task.title.trim().isEmpty) return;
     if (getProjectById(task.projectId) == null) return;
@@ -150,7 +139,6 @@ class DevTaskProvider extends ChangeNotifier {
     _syncCreateTask(task);
   }
 
-  // PUT /api/tasks/:id
   void updateTask(Task task) {
     final i = _tasks.indexWhere((t) => t.id == task.id);
     if (i == -1 || task.title.trim().isEmpty) return;
@@ -160,7 +148,6 @@ class DevTaskProvider extends ChangeNotifier {
     _syncUpdateTask(task, previous);
   }
 
-  // DELETE /api/tasks/:id
   void deleteTask(String taskId) {
     final idx = _tasks.indexWhere((t) => t.id == taskId);
     if (idx == -1) return;
@@ -170,7 +157,6 @@ class DevTaskProvider extends ChangeNotifier {
     _syncDeleteTask(taskId, removed);
   }
 
-  // PATCH /api/tasks/:id/cycle-status
   void cycleTaskStatus(String taskId) {
     final i = _tasks.indexWhere((t) => t.id == taskId);
     if (i == -1) return;
@@ -202,11 +188,18 @@ class DevTaskProvider extends ChangeNotifier {
   void _syncCreateProject(Project project) {
     _runSync(() async {
       final created = await _api.createProject(project);
-      final idx = _projects.indexWhere((p) => p.id == project.id);
-      if (idx != -1) _projects[idx] = created;
+      final idx = _projects.indexWhere((p) => identical(p, project));
+      if (idx != -1) {
+        _projects[idx] = created;
+      } else {
+        final byId = _projects.indexWhere((p) => p.id == project.id && project.id.isNotEmpty);
+        if (byId != -1) _projects[byId] = created;
+      }
     }).then((_) {
       if (errorMessage != null) {
-        _projects.removeWhere((p) => p.id == project.id);
+        _projects.removeWhere(
+          (p) => identical(p, project) || (project.id.isNotEmpty && p.id == project.id),
+        );
         notifyListeners();
       }
     });
@@ -214,7 +207,9 @@ class DevTaskProvider extends ChangeNotifier {
 
   void _syncUpdateProject(Project project, Project previous) {
     _runSync(() async {
-      await _api.updateProject(project);
+      final updated = await _api.updateProject(project);
+      final idx = _projects.indexWhere((p) => p.id == project.id);
+      if (idx != -1) _projects[idx] = updated;
     }).then((_) {
       if (errorMessage != null) {
         final idx = _projects.indexWhere((p) => p.id == project.id);
@@ -243,11 +238,18 @@ class DevTaskProvider extends ChangeNotifier {
   void _syncCreateTask(Task task) {
     _runSync(() async {
       final created = await _api.createTask(task);
-      final idx = _tasks.indexWhere((t) => t.id == task.id);
-      if (idx != -1) _tasks[idx] = created;
+      final idx = _tasks.indexWhere((t) => identical(t, task));
+      if (idx != -1) {
+        _tasks[idx] = created;
+      } else {
+        final byId = _tasks.indexWhere((t) => t.id == task.id && task.id.isNotEmpty);
+        if (byId != -1) _tasks[byId] = created;
+      }
     }).then((_) {
       if (errorMessage != null) {
-        _tasks.removeWhere((t) => t.id == task.id);
+        _tasks.removeWhere(
+          (t) => identical(t, task) || (task.id.isNotEmpty && t.id == task.id),
+        );
         notifyListeners();
       }
     });
@@ -255,7 +257,9 @@ class DevTaskProvider extends ChangeNotifier {
 
   void _syncUpdateTask(Task task, Task previous) {
     _runSync(() async {
-      await _api.updateTask(task);
+      final updated = await _api.updateTask(task);
+      final idx = _tasks.indexWhere((t) => t.id == task.id);
+      if (idx != -1) _tasks[idx] = updated;
     }).then((_) {
       if (errorMessage != null) {
         final idx = _tasks.indexWhere((t) => t.id == task.id);

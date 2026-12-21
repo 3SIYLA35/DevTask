@@ -1,9 +1,7 @@
 import 'package:devtask/Models/project.dart';
 import 'package:devtask/Providers/devtask_provider.dart';
-import 'package:devtask/Widgets/stat_card.dart';
 import 'package:devtask/theme/app_theme.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart';
 import 'package:provider/provider.dart';
 
 import '../Widgets/project_card.dart';
@@ -125,7 +123,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
     final name = _nameController.text.trim();
     final description = _descriptionController.text.trim();
     final resultProject = Project(
-      id: widget.project?.id ?? 'p_${DateTime.now().millisecondsSinceEpoch}',
+      id: widget.project?.id ?? '',
       name: name,
       description: description,
       dueDate: _selectedDate,
@@ -133,47 +131,50 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
       tag: _selectedTag,
     );
     final provider = context.read<DevTaskProvider>();
-    final err = provider.errorMessage;
-    final message = widget.isEditing
-        ? 'Projet modifié avec succès'
-        : 'Projet créé avec succès';
+  provider.clearError();
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: err != null
-              ? AppColors.dangerRed
-              : AppColors.darkSurface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-          ),
-          content: Row(
-            children: [
-              Icon(
-                err != null ? Icons.error_outline : Icons.check_circle,
-                color: err != null ? Colors.white : AppColors.successGreen,
-                size: 20,
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Text(
-                  err ?? message,
-                  style: const TextStyle(color: Colors.white, fontSize: 14),
-                ),
-              ),
-            ],
-          ),
+  if (widget.isEditing) {
+    provider.updateProject(resultProject);
+  } else {
+    provider.addProject(resultProject);
+  }
+
+  widget.onSave?.call(resultProject);
+
+  final message = widget.isEditing
+      ? 'Projet modifié avec succès'
+      : 'Projet créé avec succès';
+
+  if (!mounted) return;
+   ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.darkSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
-      );
+        content: Row(
+          children: [
+            const Icon(
+              Icons.check_circle,
+              color: AppColors.successGreen,
+              size: 20,
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Text(
+                message,
+                style: const TextStyle(color: Colors.white, fontSize: 14),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
 
-    if (err != null) {
-      provider.clearError();
-      return;
-    }
-
-    Navigator.of(context).pop(resultProject);
+  Navigator.of(context).pop(resultProject);
   }
 
   @override
