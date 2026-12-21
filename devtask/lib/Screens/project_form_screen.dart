@@ -4,21 +4,8 @@ import 'package:devtask/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import '../Widgets/project_card.dart';
 
-// ---------------------------------------------------------------------------
-// Style helpers
-// ---------------------------------------------------------------------------
-List<BoxShadow> _softShadow({bool strong = false}) => [
-      BoxShadow(
-        color: AppColors.primaryPurple.withValues(alpha: strong ? 0.18 : 0.08),
-        blurRadius: strong ? 24 : 16,
-        offset: Offset(0, strong ? 10 : 6),
-      ),
-      BoxShadow(
-        color: Colors.black.withValues(alpha: 0.03),
-        blurRadius: 4,
-        offset: const Offset(0, 2),
-      ),
-    ];
+
+
 
 LinearGradient _purpleGradient() => LinearGradient(
       begin: Alignment.topLeft,
@@ -148,7 +135,6 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
       tag: _selectedTag,
     );
     widget.onSave?.call(resultProject);
-
     final message = widget.isEditing
         ? "projet modifier avec succes"
         : "projet cree avec succes";
@@ -208,7 +194,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   shape: BoxShape.circle,
-                  boxShadow: _softShadow(),
+                  boxShadow: softShadow(),
                 ),
                 child: const Icon(
                   Icons.arrow_back_ios_new,
@@ -269,7 +255,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
               children: [
                 // Name
-                _SectionCard(
+                SectionCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -376,7 +362,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
                 const SizedBox(height: 14),
 
                 // Description
-                _SectionCard(
+                SectionCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -432,7 +418,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
                 const SizedBox(height: 14),
 
                 // Due date
-                _SectionCard(
+                SectionCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -511,7 +497,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
                 const SizedBox(height: 14),
 
                 // Category + Status
-                _SectionCard(
+                SectionCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -583,7 +569,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
                       Row(
                         children: [
                           Expanded(
-                            child: _StatusOption(
+                            child: StatusOption(
                               label: "En cours",
                               icon: Icons.bolt,
                               isSelected:
@@ -597,7 +583,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: _StatusOption(
+                            child: StatusOption(
                               label: "Terminé",
                               icon: Icons.check_circle,
                               isSelected:
@@ -671,85 +657,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Section Card
-// ---------------------------------------------------------------------------
-class _SectionCard extends StatelessWidget {
-  final Widget child;
 
-  const _SectionCard({required this.child});
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: _softShadow(),
-      ),
-      child: child,
-    );
-  }
-}
 
-// ---------------------------------------------------------------------------
-// Status Option
-// ---------------------------------------------------------------------------
-class _StatusOption extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final bool isSelected;
-  final Color activeColor;
-  final VoidCallback onTap;
 
-  const _StatusOption({
-    required this.label,
-    required this.icon,
-    required this.isSelected,
-    required this.activeColor,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? activeColor.withValues(alpha: 0.12)
-              : const Color(0xFFF7F8F8),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isSelected
-                ? activeColor.withValues(alpha: 0.45)
-                : Colors.transparent,
-            width: 1.5,
-          ),
-        ),
-        child: Column(
-          children: [
-            Icon(
-              icon,
-              size: 22,
-              color: isSelected ? activeColor : AppColors.textMuted,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: isSelected ? activeColor : AppColors.textMuted,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}

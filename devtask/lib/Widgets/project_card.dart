@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 
 class ProjectCard extends StatelessWidget {
   final Project project;
-  final double progress; // 0.0 à 1.0
+  final double progress; 
   final int doneCount;
   final int totalCount;
   final List<Member> members;
@@ -200,8 +200,81 @@ class SectionCard extends StatelessWidget {
         border: Border.all(
           color: AppColors.textMuted.withValues(alpha: 0.12),
         ),
+        boxShadow: softShadow(),
       ),
       child: child,
+    );
+  }
+}
+
+List<BoxShadow> softShadow({bool strong = false}) => [
+      BoxShadow(
+        color: AppColors.primaryPurple.withValues(alpha: strong ? 0.18 : 0.08),
+        blurRadius: strong ? 24 : 16,
+        offset: Offset(0, strong ? 10 : 6),
+      ),
+      BoxShadow(
+        color: Colors.black.withValues(alpha: 0.03),
+        blurRadius: 4,
+        offset: const Offset(0, 2),
+      ),
+    ];
+
+
+
+class StatusOption extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool isSelected;
+  final Color activeColor;
+  final VoidCallback onTap;
+
+  const StatusOption({
+    required this.label,
+    required this.icon,
+    required this.isSelected,
+    required this.activeColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? activeColor.withValues(alpha: 0.12)
+              : const Color(0xFFF7F8F8),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isSelected
+                ? activeColor.withValues(alpha: 0.45)
+                : Colors.transparent,
+            width: 1.5,
+          ),
+        ),
+        child: Column(
+          children: [
+            Icon(
+              icon,
+              size: 22,
+              color: isSelected ? activeColor : AppColors.textMuted,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: isSelected ? activeColor : AppColors.textMuted,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
