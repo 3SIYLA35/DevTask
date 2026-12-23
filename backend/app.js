@@ -13,7 +13,7 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());;;
 
-app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
+app.get('/api/health', (_req"nn, res) => res.json({ status: 'ok' }));
 ;
 app.use('/api/projects', projectRoutes);
 app.use('/api/tasks', taskRoutes);

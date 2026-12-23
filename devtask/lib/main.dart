@@ -33,7 +33,7 @@ class DevTaskApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider<DevTaskProvider>(
       create: (_) => DevTaskProvider(
-        api: ApiService(baseUrl: 'http://127.0.0.1:8080'),
+        api: ApiService(baseUrl: 'https://dev-task-ebon.vercel.app'),
       )..loadAll(),
       child: MaterialApp(
         title: 'DevTask',
